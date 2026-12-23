@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { stopReplay } from "../lib/replay";
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { stopReplay } from '../lib/replay';
 
 const MIN_BYTES = 3000; // shorter recordings are almost always an accidental tap
 /** Keep recording a little after the stop tap: people tap while still saying the last word. */
@@ -52,7 +52,7 @@ export function useMic({ onRecorded, onStart, onRecording, onTooShort, onError, 
   }, []);
 
   const openStream = useCallback(async () => {
-    const live = stream.current?.getAudioTracks().some((t) => t.readyState === "live");
+    const live = stream.current?.getAudioTracks().some((t) => t.readyState === 'live');
     if (!live) stream.current = await navigator.mediaDevices.getUserMedia({ audio: AUDIO });
     return stream.current!;
   }, []);
@@ -65,7 +65,7 @@ export function useMic({ onRecorded, onStart, onRecording, onTooShort, onError, 
     try {
       const s = await openStream();
       if (!holding.current) return; // stopped while the microphone was opening
-      const mime = MediaRecorder.isTypeSupported("audio/webm;codecs=opus") ? "audio/webm;codecs=opus" : "";
+      const mime = MediaRecorder.isTypeSupported('audio/webm;codecs=opus') ? 'audio/webm;codecs=opus' : '';
       const rec = new MediaRecorder(s, mime ? { mimeType: mime } : undefined);
       const chunks: Blob[] = [];
       rec.ondataavailable = (e) => chunks.push(e.data);
@@ -98,7 +98,7 @@ export function useMic({ onRecorded, onStart, onRecording, onTooShort, onError, 
     recorder.current = null;
     setRecording(false);
     buzz(15);
-    setTimeout(() => rec.state !== "inactive" && rec.stop(), TAIL_MS);
+    setTimeout(() => rec.state !== 'inactive' && rec.stop(), TAIL_MS);
   }, []);
 
   /** Stop without sending: the recording is dropped (a microphone still opening is simply abandoned). */
@@ -111,33 +111,33 @@ export function useMic({ onRecorded, onStart, onRecording, onTooShort, onError, 
   // Close the microphone when the page is hidden (phone locked, another app) or left.
   useEffect(() => {
     const onVisibility = () => {
-      if (document.visibilityState === "hidden" && !holding.current) release();
+      if (document.visibilityState === 'hidden' && !holding.current) release();
     };
-    document.addEventListener("visibilitychange", onVisibility);
+    document.addEventListener('visibilitychange', onVisibility);
     return () => {
-      document.removeEventListener("visibilitychange", onVisibility);
+      document.removeEventListener('visibilitychange', onVisibility);
       release();
     };
   }, [release]);
 
   useEffect(() => {
     if (!spaceKey) return;
-    const typing = () => ["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName ?? "");
+    const typing = () => ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName ?? '');
     const down = (e: KeyboardEvent) => {
-      if (e.code !== "Space" || e.repeat || typing()) return;
+      if (e.code !== 'Space' || e.repeat || typing()) return;
       e.preventDefault();
       void start();
     };
     const up = (e: KeyboardEvent) => {
-      if (e.code !== "Space" || typing()) return;
+      if (e.code !== 'Space' || typing()) return;
       e.preventDefault();
       stop();
     };
-    document.addEventListener("keydown", down);
-    document.addEventListener("keyup", up);
+    document.addEventListener('keydown', down);
+    document.addEventListener('keyup', up);
     return () => {
-      document.removeEventListener("keydown", down);
-      document.removeEventListener("keyup", up);
+      document.removeEventListener('keydown', down);
+      document.removeEventListener('keyup', up);
     };
   }, [spaceKey, start, stop]);
 

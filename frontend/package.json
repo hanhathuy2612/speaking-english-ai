@@ -15,7 +15,7 @@
   "dependencies": {
     "react": "19.3.0",
     "react-dom": "19.3.0",
-    "react-router": "7.18.4"
+    "react-router": "7.18.8"
   },
   "devDependencies": {
     "@types/node": "22.20.4",
@@ -24,8 +24,8 @@
     "@vitejs/plugin-react": "6.1.1",
     "prettier": "^3.9.9",
     "typescript": "6.0.3",
-    "vite": "8.3.1",
-    "vitest": "5.0.2"
+    "vite": "8.3.8",
+    "vitest": "5.0.5"
   },
   "engines": {
     "node": ">=22.12"

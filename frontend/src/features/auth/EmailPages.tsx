@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router";
-import { api, type LoginAnswer } from "../../api/http";
-import { useAuth } from "../../auth/AuthContext";
-import { AuthLayout, Field, FormError, onSubmit } from "./AuthLayout";
+import { useEffect, useRef, useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router';
+import { api, type LoginAnswer } from '../../api/http';
+import { useAuth } from '../../auth/AuthContext';
+import { AuthLayout, Field, FormError, onSubmit } from './AuthLayout';
 
 /** Pages reached by email: sign-up, confirming the address, and resetting a forgotten password
  * (docs/features/accounts.md). The server answers the same whether or not an email has an account. */
@@ -10,18 +10,18 @@ import { AuthLayout, Field, FormError, onSubmit } from "./AuthLayout";
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 export function SignupPage() {
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [error, setError] = useState("");
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const submit = async () => {
     setBusy(true);
-    setError("");
+    setError('');
     try {
-      await api("/api/auth/signup", { body: { name, email, password } });
+      await api('/api/auth/signup', { body: { name, email, password } });
       setSent(true);
     } catch (e) {
       setError(message(e));
@@ -66,7 +66,7 @@ export function SignupPage() {
         />
         <FormError error={error} />
         <button className="btn btn-primary auth-submit" disabled={busy}>
-          {busy ? "Đang gửi…" : "Tạo tài khoản"}
+          {busy ? 'Đang gửi…' : 'Tạo tài khoản'}
         </button>
       </form>
       <div className="auth-links">
@@ -80,29 +80,29 @@ export function SignupPage() {
 /** /verify?token=... from the email (logs in on success), or /verify?resend=email to send it again. */
 export function VerifyPage() {
   const [params] = useSearchParams();
-  const token = params.get("token");
+  const token = params.get('token');
   const { loggedIn } = useAuth();
   const navigate = useNavigate();
-  const [error, setError] = useState("");
-  const [email, setEmail] = useState(params.get("resend") ?? "");
+  const [error, setError] = useState('');
+  const [email, setEmail] = useState(params.get('resend') ?? '');
   const [sent, setSent] = useState(false);
   const tried = useRef(false);
 
   useEffect(() => {
     if (!token || tried.current) return; // StrictMode runs effects twice; a token works only once
     tried.current = true;
-    api<LoginAnswer>("/api/auth/verify", { body: { token } })
+    api<LoginAnswer>('/api/auth/verify', { body: { token } })
       .then((answer) => {
         loggedIn(answer);
-        navigate("/", { replace: true });
+        navigate('/', { replace: true });
       })
       .catch((e) => setError(message(e)));
   }, [token, loggedIn, navigate]);
 
   const resend = async () => {
-    setError("");
+    setError('');
     try {
-      await api("/api/auth/resend", { body: { email } });
+      await api('/api/auth/resend', { body: { email } });
       setSent(true);
     } catch (e) {
       setError(message(e));
@@ -141,14 +141,14 @@ export function VerifyPage() {
 }
 
 export function ForgotPage() {
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState('');
   const [sent, setSent] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState('');
 
   const submit = async () => {
-    setError("");
+    setError('');
     try {
-      await api("/api/auth/forgot", { body: { email } });
+      await api('/api/auth/forgot', { body: { email } });
       setSent(true);
     } catch (e) {
       setError(message(e));
@@ -182,16 +182,16 @@ export function ResetPage() {
   const [params] = useSearchParams();
   const { loggedIn } = useAuth();
   const navigate = useNavigate();
-  const [password, setPassword] = useState("");
-  const [again, setAgain] = useState("");
-  const [error, setError] = useState("");
+  const [password, setPassword] = useState('');
+  const [again, setAgain] = useState('');
+  const [error, setError] = useState('');
 
   const submit = async () => {
-    setError("");
-    if (password !== again) return setError("Hai lần nhập mật khẩu không giống nhau.");
+    setError('');
+    if (password !== again) return setError('Hai lần nhập mật khẩu không giống nhau.');
     try {
-      loggedIn(await api<LoginAnswer>("/api/auth/reset", { body: { token: params.get("token") ?? "", password } }));
-      navigate("/", { replace: true });
+      loggedIn(await api<LoginAnswer>('/api/auth/reset', { body: { token: params.get('token') ?? '', password } }));
+      navigate('/', { replace: true });
     } catch (e) {
       setError(message(e));
     }

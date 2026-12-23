@@ -20,10 +20,25 @@ Collation `utf8mb4_bin` là bắt buộc: mặc định của server (`utf8mb4_0
 | Việc | Lệnh |
 |---|---|
 | Test backend (không cần model) | `python -m pytest` (trong `backend/`). Test cần DB đọc `TEST_DATABASE_URL` (ví dụ `.../speaking_test`), `conftest.py` xóa và tạo lại database đó mỗi lần chạy; chưa đặt thì các test này bị bỏ qua |
-| Test và build frontend | `npm test`, `npm run build` (trong `frontend/`) |
+| Lint backend | `ruff check .` (trong `backend/`). Phiên bản ruff ghim trong `requirements-dev.txt`, bộ quy tắc trong `pyproject.toml` |
+| Test và build frontend | `npm run format:check`, `npm run build`, `npm test` (trong `frontend/`) |
+| Lỗ hổng thư viện frontend | `npm audit` (trong `frontend/`) |
 | Kiểm chứng prompt | `python -m scripts.replay answers.txt --runs 3 --url ws://localhost:8001/ws --email admin@test.local` (mật khẩu trong `REPLAY_PASSWORD`) |
 | Đo STT | `python -m scripts.stt_bench --config ...` (xem [stt-benchmark.md](features/stt-benchmark.md)) |
 | Thử giao diện | `npm run build` rồi mở `http://localhost:8001`, hoặc `BACKEND_URL=http://localhost:8001 npm run dev` rồi mở `http://localhost:5173`. Ô gõ chữ cho phép thử mà không cần micro. |
+
+## CI trên GitHub
+
+`.github/workflows/ci.yml` chạy trên mỗi pull request và mỗi lần push vào `main`, gồm bốn check chạy song song:
+
+| Check | Nội dung |
+|---|---|
+| Backend tests | `python -m pytest` trên Python 3.11 với MySQL 8.0 thật. `TEST_DATABASE_URL` được đặt sẵn, nên các test cần database không bị bỏ qua |
+| Backend lint | `ruff check` với đúng phiên bản ghim trong `requirements-dev.txt` |
+| Frontend format, build and tests | `npm ci`, `npm run format:check`, `npm run build` (gồm kiểm tra kiểu TypeScript), `npm test` trên Node 22 |
+| npm audit | `npm audit` trên `package-lock.json`, tính cả thư viện chỉ dùng khi phát triển |
+
+`npm audit` có thể báo đỏ dù code không đổi, khi có lỗ hổng mới được công bố: nâng thư viện đó lên bản đã vá. CI không build Docker image vì image kéo theo Whisper và thư viện CUDA; build tay theo [deployment.md](deployment.md).
 
 ## Đổi schema database (migration)
 

@@ -1,17 +1,17 @@
-import { useCallback, useEffect, useState } from "react";
-import { Link } from "react-router";
-import { api } from "../../api/http";
-import type { HistorySession } from "../../api/types";
-import { useUser } from "../../auth/AuthContext";
-import { AppBar } from "../../components/AppBar";
-import { TrashIcon } from "../../components/Icons";
-import { Chip } from "../../components/ui";
-import { type Delta, fmtDate, fmtNum, latestWithDelta } from "../../lib/format";
-import "../../styles/history.css";
-import { LineChart } from "./LineChart";
-import { SessionDetail } from "./SessionDetail";
+import { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router';
+import { api } from '../../api/http';
+import type { HistorySession } from '../../api/types';
+import { useUser } from '../../auth/AuthContext';
+import { AppBar } from '../../components/AppBar';
+import { TrashIcon } from '../../components/Icons';
+import { Chip } from '../../components/ui';
+import { type Delta, fmtDate, fmtNum, latestWithDelta } from '../../lib/format';
+import '../../styles/history.css';
+import { LineChart } from './LineChart';
+import { SessionDetail } from './SessionDetail';
 
-function Tile({ label, value, unit = "", delta }: { label: string; value: string; unit?: string; delta?: Delta }) {
+function Tile({ label, value, unit = '', delta }: { label: string; value: string; unit?: string; delta?: Delta }) {
   return (
     <div className="card tile">
       <div className="tile-label">{label}</div>
@@ -19,7 +19,7 @@ function Tile({ label, value, unit = "", delta }: { label: string; value: string
         <span>{value}</span>
         <span className="tile-unit">{unit}</span>
       </div>
-      <div className={`tile-delta${delta?.tone ? ` ${delta.tone}` : ""}`}>{delta?.text}</div>
+      <div className={`tile-delta${delta?.tone ? ` ${delta.tone}` : ''}`}>{delta?.text}</div>
     </div>
   );
 }
@@ -50,7 +50,7 @@ function Tiles({ sessions }: { sessions: HistorySession[] }) {
         label="Đọc đúng khi nói lại, buổi gần nhất"
         value={fmtNum(shadow.value)}
         unit="%"
-        delta={shadow.value == null ? { text: "Chưa có lần nói lại câu mẫu nào" } : shadow.delta}
+        delta={shadow.value == null ? { text: 'Chưa có lần nói lại câu mẫu nào' } : shadow.delta}
       />
     </section>
   );
@@ -99,7 +99,7 @@ function SessionsTable({ sessions, openId, onOpen, onDelete }: TableProps) {
           </thead>
           <tbody>
             {[...sessions].reverse().map((s) => (
-              <tr key={s.id} className={s.id === openId ? "selected" : undefined}>
+              <tr key={s.id} className={s.id === openId ? 'selected' : undefined}>
                 <td>{fmtDate(s.started_at)}</td>
                 <td>{s.unit_title}</td>
                 <td className="num">
@@ -111,10 +111,10 @@ function SessionsTable({ sessions, openId, onOpen, onDelete }: TableProps) {
                   {s.phrases_used}/{s.phrase_total}
                 </td>
                 <td className="num">
-                  {s.shadow_accuracy == null ? "–" : `${s.shadow_accuracy}% · ${s.shadow_attempts} lần`}
+                  {s.shadow_accuracy == null ? '–' : `${s.shadow_accuracy}% · ${s.shadow_attempts} lần`}
                 </td>
                 <td>
-                  <Chip tone={s.completed ? "success" : ""}>{s.completed ? "Hoàn thành" : "Dở dang"}</Chip>
+                  <Chip tone={s.completed ? 'success' : ''}>{s.completed ? 'Hoàn thành' : 'Dở dang'}</Chip>
                 </td>
                 <td>
                   <button
@@ -145,22 +145,22 @@ function SessionsTable({ sessions, openId, onOpen, onDelete }: TableProps) {
 }
 
 export function HistoryPage() {
-  const admin = useUser().role === "admin"; // /bench is an admin tool
+  const admin = useUser().role === 'admin'; // /bench is an admin tool
   const [data, setData] = useState<{ enabled: boolean; sessions: HistorySession[] } | null>(null);
   const [openId, setOpenId] = useState<number | null>(null);
 
   const load = useCallback(async () => {
-    setData(await api<{ enabled: boolean; sessions: HistorySession[] }>("/api/history/sessions"));
+    setData(await api<{ enabled: boolean; sessions: HistorySession[] }>('/api/history/sessions'));
   }, []);
 
   useEffect(() => {
-    document.title = "Tiến bộ luyện nói";
+    document.title = 'Tiến bộ luyện nói';
     void load();
   }, [load]);
 
   const onDelete = async (s: HistorySession) => {
     if (!confirm(`Xóa buổi tập ${fmtDate(s.started_at)} (${s.unit_title})? Không thể hoàn tác.`)) return;
-    await api(`/api/history/sessions/${s.id}`, { method: "DELETE" });
+    await api(`/api/history/sessions/${s.id}`, { method: 'DELETE' });
     if (s.id === openId) setOpenId(null);
     void load();
   };
@@ -170,9 +170,9 @@ export function HistoryPage() {
   const message = !data
     ? null
     : !data.enabled
-      ? "Lịch sử đang tắt (DATABASE_URL trong .env để trống)."
+      ? 'Lịch sử đang tắt (DATABASE_URL trong .env để trống).'
       : !sessions.length
-        ? "Chưa có buổi tập nào. Hãy vào Phòng tập và trả lời vài câu, kết quả sẽ hiện ở đây."
+        ? 'Chưa có buổi tập nào. Hãy vào Phòng tập và trả lời vài câu, kết quả sẽ hiện ở đây.'
         : null;
 
   return (
@@ -225,7 +225,7 @@ export function HistoryPage() {
         )}
         {admin && (
           <p className="history-foot">
-            Máy nghe sai nhiều từ bạn nói đúng? Đo lại độ chính xác nhận dạng ở trang{" "}
+            Máy nghe sai nhiều từ bạn nói đúng? Đo lại độ chính xác nhận dạng ở trang{' '}
             <Link to="/bench">Đo nhận dạng</Link>.
           </p>
         )}

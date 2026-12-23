@@ -1,25 +1,25 @@
-import { useEffect, useRef, useState } from "react";
-import { Link, useParams } from "react-router";
-import { api, postAudio } from "../../api/http";
-import type { LessonData, LessonLine, LessonReading, TalkData } from "../../api/types";
-import { BackIcon, BookIcon, ChatIcon, CheckIcon, MicIcon, SpeakerIcon, TranslateIcon } from "../../components/Icons";
-import { ReplayButton } from "../../components/ReplayButton";
-import { Chip, type Status, StatusLine } from "../../components/ui";
-import { WordDiff } from "../../components/WordDiff";
-import { useMic } from "../../hooks/useMic";
-import { useRecordings } from "../../hooks/useRecordings";
-import { useTeacherVoice } from "../../hooks/useTeacherVoice";
-import { afterReading, sentenceKeys } from "../../lib/lesson";
-import type { WithAudio } from "../../lib/replay";
-import "../../styles/lesson.css";
+import { useEffect, useRef, useState } from 'react';
+import { Link, useParams } from 'react-router';
+import { api, postAudio } from '../../api/http';
+import type { LessonData, LessonLine, LessonReading, TalkData } from '../../api/types';
+import { BackIcon, BookIcon, ChatIcon, CheckIcon, MicIcon, SpeakerIcon, TranslateIcon } from '../../components/Icons';
+import { ReplayButton } from '../../components/ReplayButton';
+import { Chip, type Status, StatusLine } from '../../components/ui';
+import { WordDiff } from '../../components/WordDiff';
+import { useMic } from '../../hooks/useMic';
+import { useRecordings } from '../../hooks/useRecordings';
+import { useTeacherVoice } from '../../hooks/useTeacherVoice';
+import { afterReading, sentenceKeys } from '../../lib/lesson';
+import type { WithAudio } from '../../lib/replay';
+import '../../styles/lesson.css';
 
 type Item =
-  | { id: number; kind: "teacher"; key: string; line: LessonLine; sentence?: number; vocab?: boolean }
-  | { id: number; kind: "me"; text: string }
-  | { id: number; kind: "reading"; reading: WithAudio<LessonReading> };
+  | { id: number; kind: 'teacher'; key: string; line: LessonLine; sentence?: number; vocab?: boolean }
+  | { id: number; kind: 'me'; text: string }
+  | { id: number; kind: 'reading'; reading: WithAudio<LessonReading> };
 
 /** ready: waiting for "Sẵn sàng"; read: waiting for a reading; busy: checking one; finished: lesson done. */
-type Wait = "ready" | "read" | "busy" | "finished";
+type Wait = 'ready' | 'read' | 'busy' | 'finished';
 
 let nextId = 1;
 
@@ -32,20 +32,20 @@ function modeFor(unitId?: string, talkId?: string): Mode {
     return {
       base: `/api/talks/${id}`,
       practice: `/talk/${id}/practice`,
-      back: "/check",
-      backLabel: "Về trang kiểm tra",
-      part: "Luyện nói 2 phút",
-      partSub: "Bước 2: nói 2 phút theo dàn ý",
+      back: '/check',
+      backLabel: 'Về trang kiểm tra',
+      part: 'Luyện nói 2 phút',
+      partSub: 'Bước 2: nói 2 phút theo dàn ý',
     };
   }
-  const id = encodeURIComponent(unitId ?? "");
+  const id = encodeURIComponent(unitId ?? '');
   return {
     base: `/api/lessons/${id}`,
     practice: `/?unit=${id}`,
-    back: "/roadmap",
-    backLabel: "Về lộ trình",
-    part: "Đóng vai",
-    partSub: "Bước 2: dùng các câu vừa học",
+    back: '/roadmap',
+    backLabel: 'Về lộ trình',
+    part: 'Đóng vai',
+    partSub: 'Bước 2: dùng các câu vừa học',
   };
 }
 
@@ -58,8 +58,8 @@ export function LessonPage() {
   const [missing, setMissing] = useState(false);
   const [lecture, setLecture] = useState(false);
   const [items, setItems] = useState<Item[]>([]);
-  const [wait, setWait] = useState<Wait>("ready");
-  const [status, setStatus] = useState<Status>({ text: "", state: "" });
+  const [wait, setWait] = useState<Wait>('ready');
+  const [status, setStatus] = useState<Status>({ text: '', state: '' });
   const sentence = useRef(0); // sentence being taught
   const attempts = useRef(0); // readings of that sentence so far
   const voice = useTeacherVoice(mode.base);
@@ -81,12 +81,12 @@ export function LessonPage() {
   }, [mode.base]);
 
   useEffect(() => {
-    chat.current?.scrollTo({ top: chat.current.scrollHeight, behavior: "smooth" });
+    chat.current?.scrollTo({ top: chat.current.scrollHeight, behavior: 'smooth' });
   }, [items]);
 
-  const teacher = (key: string, extra: Partial<Extract<Item, { kind: "teacher" }>> = {}): Item => ({
+  const teacher = (key: string, extra: Partial<Extract<Item, { kind: 'teacher' }>> = {}): Item => ({
     id: nextId++,
-    kind: "teacher",
+    kind: 'teacher',
     key,
     line: data!.lines[key],
     ...extra,
@@ -98,62 +98,62 @@ export function LessonPage() {
     sentence.current = i;
     attempts.current = 0;
     if (i < d.sentences.length) {
-      setItems((xs) => [...xs, teacher(`s${i}`, { sentence: i }), teacher("read")]);
+      setItems((xs) => [...xs, teacher(`s${i}`, { sentence: i }), teacher('read')]);
       voice.enqueue(sentenceKeys(i));
-      setWait("read");
-      setStatus({ text: "Bấm micro rồi đọc câu in đậm", state: "ready" });
+      setWait('read');
+      setStatus({ text: 'Bấm micro rồi đọc câu in đậm', state: 'ready' });
       return;
     }
-    setItems((xs) => [...xs, teacher("outro")]);
-    voice.enqueue(["outro"]);
-    setWait("finished");
-    setStatus({ text: "", state: "" });
-    void api<{ finished: number }>(`${mode.base}/finish`, { method: "POST" })
+    setItems((xs) => [...xs, teacher('outro')]);
+    voice.enqueue(['outro']);
+    setWait('finished');
+    setStatus({ text: '', state: '' });
+    void api<{ finished: number }>(`${mode.base}/finish`, { method: 'POST' })
       .then((r) => setData((x) => (x ? { ...x, finished: r.finished } : x)))
       .catch(() => {});
   };
 
   const start = () => {
     setLecture(true);
-    setItems([teacher("intro")]);
-    setWait("ready");
-    setStatus({ text: "", state: "" });
-    voice.playNow("intro"); // inside the tap: unlocks audio on mobile browsers
+    setItems([teacher('intro')]);
+    setWait('ready');
+    setStatus({ text: '', state: '' });
+    voice.playNow('intro'); // inside the tap: unlocks audio on mobile browsers
   };
 
   const ready = () => {
-    setItems((xs) => [...xs, { id: nextId++, kind: "me", text: "Yes, I'm ready!" }, teacher("vocab", { vocab: true })]);
+    setItems((xs) => [...xs, { id: nextId++, kind: 'me', text: "Yes, I'm ready!" }, teacher('vocab', { vocab: true })]);
     voice.stop();
-    voice.enqueue(["vocab"]);
+    voice.enqueue(['vocab']);
     teach(0);
   };
 
   const onRecorded = async (blob: Blob) => {
-    if (wait !== "read" || !data) return;
+    if (wait !== 'read' || !data) return;
     const i = sentence.current;
-    setWait("busy");
-    setStatus({ text: "Đang nghe bạn đọc…", state: "busy" });
+    setWait('busy');
+    setStatus({ text: 'Đang nghe bạn đọc…', state: 'busy' });
     const audio = keepRecording(blob);
     let reading: LessonReading;
     try {
       reading = await postAudio<LessonReading>(`${mode.base}/read/${i}`, blob);
     } catch (e) {
-      setWait("read");
-      setStatus({ text: `Lỗi: ${e instanceof Error ? e.message : e}`, state: "error" });
+      setWait('read');
+      setStatus({ text: `Lỗi: ${e instanceof Error ? e.message : e}`, state: 'error' });
       return;
     }
     if (!reading.heard) {
-      setWait("read");
-      setStatus({ text: "Không nghe rõ, hãy đọc lại gần micro hơn.", state: "warn" });
+      setWait('read');
+      setStatus({ text: 'Không nghe rõ, hãy đọc lại gần micro hơn.', state: 'warn' });
       return;
     }
     attempts.current += 1;
     const outcome = afterReading(reading.compare.accuracy, attempts.current);
-    setItems((xs) => [...xs, { id: nextId++, kind: "reading", reading: { ...reading, audio } }, teacher(outcome)]);
-    if (outcome === "retry") {
-      voice.enqueue(["retry", `say${i}`]);
-      setWait("read");
-      setStatus({ text: "Nghe lại rồi bấm micro để đọc lần nữa", state: "ready" });
+    setItems((xs) => [...xs, { id: nextId++, kind: 'reading', reading: { ...reading, audio } }, teacher(outcome)]);
+    if (outcome === 'retry') {
+      voice.enqueue(['retry', `say${i}`]);
+      setWait('read');
+      setStatus({ text: 'Nghe lại rồi bấm micro để đọc lần nữa', state: 'ready' });
       return;
     }
     voice.enqueue([outcome]);
@@ -163,20 +163,20 @@ export function LessonPage() {
   const mic = useMic({
     onStart: voice.stop,
     onRecorded: (blob) => void onRecorded(blob),
-    onTooShort: () => setStatus({ text: "Ghi âm quá ngắn. Bấm micro, đọc hết câu rồi bấm lần nữa.", state: "warn" }),
-    onError: (msg) => setStatus({ text: `Không mở được micro: ${msg}`, state: "error" }),
-    spaceKey: lecture && wait === "read",
+    onTooShort: () => setStatus({ text: 'Ghi âm quá ngắn. Bấm micro, đọc hết câu rồi bấm lần nữa.', state: 'warn' }),
+    onError: (msg) => setStatus({ text: `Không mở được micro: ${msg}`, state: 'error' }),
+    spaceKey: lecture && wait === 'read',
   });
 
   useEffect(() => {
-    if (mic.recording) setStatus({ text: "Đang ghi âm… bấm lần nữa để gửi", state: "recording" });
+    if (mic.recording) setStatus({ text: 'Đang ghi âm… bấm lần nữa để gửi', state: 'recording' });
   }, [mic.recording]);
 
   if (missing) {
     return (
       <div className="lesson-app">
         <div className="lesson-empty">
-          <p>{talkId ? "Không tìm thấy bài giảng này." : "Bài này chưa có bài giảng."}</p>
+          <p>{talkId ? 'Không tìm thấy bài giảng này.' : 'Bài này chưa có bài giảng.'}</p>
           {!talkId && (
             <Link className="btn btn-primary" to={mode.practice}>
               Vào phần luyện tập
@@ -216,11 +216,11 @@ export function LessonPage() {
         <div className="lesson-top-text">
           <p className="lesson-top-title">{data.title}</p>
           <ol className="lesson-steps" aria-label="Các phần của bài">
-            <li className={lecture || !data.finished ? "on" : "passed"}>Bài học</li>
-            <li className={data.finished && !lecture ? "on" : undefined}>{mode.part}</li>
+            <li className={lecture || !data.finished ? 'on' : 'passed'}>Bài học</li>
+            <li className={data.finished && !lecture ? 'on' : undefined}>{mode.part}</li>
           </ol>
         </div>
-        {lecture && wait !== "finished" && wait !== "ready" && (
+        {lecture && wait !== 'finished' && wait !== 'ready' && (
           <Chip>
             Câu {step}/{data.sentences.length}
           </Chip>
@@ -234,7 +234,7 @@ export function LessonPage() {
               <BookIcon size={16} /> Phần bài giảng
             </p>
             {items.map((it) =>
-              it.kind === "teacher" ? (
+              it.kind === 'teacher' ? (
                 <TeacherBubble
                   key={it.id}
                   item={it}
@@ -242,7 +242,7 @@ export function LessonPage() {
                   speaking={voice.speaking === it.key}
                   onPlay={voice.playNow}
                 />
-              ) : it.kind === "me" ? (
+              ) : it.kind === 'me' ? (
                 <div key={it.id} className="lesson-msg me">
                   <div className="lesson-bubble">{it.text}</div>
                 </div>
@@ -254,25 +254,25 @@ export function LessonPage() {
 
           <div className="lesson-dock">
             <StatusLine status={status} />
-            {wait === "ready" && (
+            {wait === 'ready' && (
               <button className="btn btn-primary btn-lg" onClick={ready}>
                 Sẵn sàng
               </button>
             )}
-            {(wait === "read" || wait === "busy") && (
+            {(wait === 'read' || wait === 'busy') && (
               <button
-                className={`lesson-mic${mic.recording ? " rec" : ""}`}
-                aria-label={mic.recording ? "Đang ghi âm, bấm để gửi" : "Bấm để đọc câu"}
-                disabled={wait === "busy"}
+                className={`lesson-mic${mic.recording ? ' rec' : ''}`}
+                aria-label={mic.recording ? 'Đang ghi âm, bấm để gửi' : 'Bấm để đọc câu'}
+                disabled={wait === 'busy'}
                 onClick={mic.toggle}
               >
                 <MicIcon size={30} />
               </button>
             )}
-            {wait === "finished" && (
+            {wait === 'finished' && (
               <div className="lesson-finish">
                 <Link className="btn btn-primary btn-lg" to={practice}>
-                  <ChatIcon /> {talkId ? "Luyện nói 2 phút" : "Bắt đầu đóng vai"}
+                  <ChatIcon /> {talkId ? 'Luyện nói 2 phút' : 'Bắt đầu đóng vai'}
                 </Link>
                 <button className="btn btn-ghost" onClick={start}>
                   Học lại bài giảng
@@ -301,7 +301,7 @@ function TeacherBubble({
   speaking,
   onPlay,
 }: {
-  item: Extract<Item, { kind: "teacher" }>;
+  item: Extract<Item, { kind: 'teacher' }>;
   data: LessonData;
   speaking: boolean;
   onPlay: (key: string) => void;
@@ -309,7 +309,7 @@ function TeacherBubble({
   const [vi, setVi] = useState(false);
   const s = item.sentence != null ? data.sentences[item.sentence] : null;
   return (
-    <div className={`lesson-msg teacher${speaking ? " speaking" : ""}`}>
+    <div className={`lesson-msg teacher${speaking ? ' speaking' : ''}`}>
       <div className="lesson-bubble" lang="en">
         {s ? (
           <>
@@ -340,8 +340,8 @@ function TeacherBubble({
       <div className="lesson-tools">
         {item.line.vi && (
           <button
-            className={`icon-btn sm${vi ? " on" : ""}`}
-            aria-label={vi ? "Ẩn bản dịch" : "Dịch sang tiếng Việt"}
+            className={`icon-btn sm${vi ? ' on' : ''}`}
+            aria-label={vi ? 'Ẩn bản dịch' : 'Dịch sang tiếng Việt'}
             aria-pressed={vi}
             onClick={() => setVi(!vi)}
           >
@@ -364,7 +364,7 @@ function ReadingBubble({ r }: { r: WithAudio<LessonReading> }) {
       <div className="lesson-bubble reading">
         <WordDiff items={r.compare.items} />
         <div className="meta">
-          <Chip tone={pct >= 80 ? "success" : "warning"}>
+          <Chip tone={pct >= 80 ? 'success' : 'warning'}>
             {correct === total ? `Đúng hết ${total}/${total} từ` : `Đúng ${correct}/${total} từ`}
           </Chip>
           <ReplayButton src={r.audio} />
@@ -409,10 +409,10 @@ function Overview({
       <section>
         <h2 className="lesson-h2">Bài tập</h2>
         <div className="lesson-parts">
-          <button className={`lesson-part${learned ? "" : " primary"}`} onClick={onStart}>
+          <button className={`lesson-part${learned ? '' : ' primary'}`} onClick={onStart}>
             <BookIcon />
             <span className="lesson-part-name">Bài học</span>
-            <span className="lesson-part-sub">{learned ? "Học lại" : "Bước 1: học từng câu"}</span>
+            <span className="lesson-part-sub">{learned ? 'Học lại' : 'Bước 1: học từng câu'}</span>
           </button>
           {learned ? (
             <Link className="lesson-part primary" to={practice}>
@@ -430,7 +430,7 @@ function Overview({
         </div>
       </section>
 
-      {"frame" in data && (
+      {'frame' in data && (
         <section>
           <h2 className="lesson-h2">Dàn ý 2 phút</h2>
           <ol className="lesson-frame">
@@ -450,7 +450,7 @@ function Overview({
           {data.vocab.map((w, i) => (
             <li key={w.word}>
               <button
-                className={`icon-btn${speaking === `w${i}` ? " on" : ""}`}
+                className={`icon-btn${speaking === `w${i}` ? ' on' : ''}`}
                 onClick={() => onPlay(`w${i}`)}
                 aria-label={`Nghe từ ${w.word}`}
               >
@@ -471,7 +471,7 @@ function Overview({
           {data.sentences.map((s, i) => (
             <li key={s.say}>
               <button
-                className={`icon-btn${speaking === `say${i}` ? " on" : ""}`}
+                className={`icon-btn${speaking === `say${i}` ? ' on' : ''}`}
                 onClick={() => onPlay(`say${i}`)}
                 aria-label="Nghe câu này"
               >
@@ -488,8 +488,8 @@ function Overview({
         </ol>
       </section>
       <p className="lesson-foot">
-        {"frame" in data
-          ? "Sau phần bài học, bạn nói 2 phút về một đề luyện theo dàn ý trên. Đề luyện không bao giờ là đề kiểm tra."
+        {'frame' in data
+          ? 'Sau phần bài học, bạn nói 2 phút về một đề luyện theo dàn ý trên. Đề luyện không bao giờ là đề kiểm tra.'
           : `Sau phần bài học, ${data.partner.toLowerCase()} sẽ hỏi bạn các câu liên quan. Hãy dùng lại những câu vừa học.`}
       </p>
     </main>

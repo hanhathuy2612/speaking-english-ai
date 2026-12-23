@@ -1,4 +1,4 @@
-const key = (w: string) => w.toLowerCase().replace(/[^a-z0-9']/g, "");
+const key = (w: string) => w.toLowerCase().replace(/[^a-z0-9']/g, '');
 
 /** Words of a drill sentence, with its focus words marked (same matching as the backend: case and
  * punctuation ignored). */
@@ -26,12 +26,12 @@ export function isNewBest(r: Scored, previous: Scored | undefined): boolean {
 }
 
 /** Dot colour for a sentence: all focus words right, some wrong, or not read yet. */
-export function bestTone(r: Scored | undefined): "success" | "warning" | "" {
-  if (!r) return "";
-  return r.focus_correct === r.focus_total ? "success" : "warning";
+export function bestTone(r: Scored | undefined): 'success' | 'warning' | '' {
+  if (!r) return '';
+  return r.focus_correct === r.focus_total ? 'success' : 'warning';
 }
 
 /** Sentences of a set whose best reading has every focus word right ("8/8 câu đã đạt"). */
 export function passedCount(sentences: { id: string }[], best: Record<string, Scored> | undefined): number {
-  return sentences.filter((x) => bestTone(best?.[x.id]) === "success").length;
+  return sentences.filter((x) => bestTone(best?.[x.id]) === 'success').length;
 }

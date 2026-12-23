@@ -1,29 +1,29 @@
-import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
-import { useSearchParams } from "react-router";
-import { api, playApi, postAudio } from "../../api/http";
-import type { DrillBest, DrillResult, DrillSet, DrillState } from "../../api/types";
-import { AppBar } from "../../components/AppBar";
-import { Lead } from "../../components/Lead";
-import { MicIcon, SpeakerIcon } from "../../components/Icons";
-import { Chip, type Status, StatusLine } from "../../components/ui";
-import { WordDiff } from "../../components/WordDiff";
-import { ReplayButton } from "../../components/ReplayButton";
-import { useMic } from "../../hooks/useMic";
-import { useRecordings } from "../../hooks/useRecordings";
-import { bestTone, isNewBest, markFocus, passedCount } from "../../lib/drills";
-import type { WithAudio } from "../../lib/replay";
-import "../../styles/sounds.css";
+import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router';
+import { api, playApi, postAudio } from '../../api/http';
+import type { DrillBest, DrillResult, DrillSet, DrillState } from '../../api/types';
+import { AppBar } from '../../components/AppBar';
+import { Lead } from '../../components/Lead';
+import { MicIcon, SpeakerIcon } from '../../components/Icons';
+import { Chip, type Status, StatusLine } from '../../components/ui';
+import { WordDiff } from '../../components/WordDiff';
+import { ReplayButton } from '../../components/ReplayButton';
+import { useMic } from '../../hooks/useMic';
+import { useRecordings } from '../../hooks/useRecordings';
+import { bestTone, isNewBest, markFocus, passedCount } from '../../lib/drills';
+import type { WithAudio } from '../../lib/replay';
+import '../../styles/sounds.css';
 
-const accuracyTone = (acc: number | null) => (acc == null ? "" : acc >= 90 ? "success" : "warning");
+const accuracyTone = (acc: number | null) => (acc == null ? '' : acc >= 90 ? 'success' : 'warning');
 
 function SetCard({ s, active, onPick }: { s: DrillSet; active: boolean; onPick: () => void }) {
   const passed = passedCount(s.sentences, s.best);
   return (
     <li>
-      <button className={`card set-card${active ? " active" : ""}`} onClick={onPick} aria-pressed={active}>
+      <button className={`card set-card${active ? ' active' : ''}`} onClick={onPick} aria-pressed={active}>
         <span className="set-title">{s.title}</span>
         <span className="set-measured">
-          {s.id === "mine" ? `${s.sentences.length} câu` : `Đã đo trên giọng bạn: ${s.measured}`}
+          {s.id === 'mine' ? `${s.sentences.length} câu` : `Đã đo trên giọng bạn: ${s.measured}`}
         </span>
         {s.accuracy == null ? (
           <Chip>Chưa tập</Chip>
@@ -31,7 +31,7 @@ function SetCard({ s, active, onPick }: { s: DrillSet; active: boolean; onPick: 
           // Two different numbers, both labelled: sentences passed at least once (best reading), and the
           // recent level that the stage gate uses (last attempts, mistakes included).
           <span className="set-stats">
-            <Chip tone={passed === s.sentences.length ? "success" : ""}>
+            <Chip tone={passed === s.sentences.length ? 'success' : ''}>
               Đạt {passed}/{s.sentences.length} câu
             </Chip>
             <Chip
@@ -62,10 +62,10 @@ function Result({ r, head }: { r: WithAudio<DrillResult>; head?: ReactNode }) {
       <p className="drill-heard">Máy nghe được: {r.heard}</p>
       <div className="drill-meta">
         <ReplayButton src={r.audio} />
-        <Chip tone={r.focus_correct === r.focus_total ? "success" : "warning"}>
+        <Chip tone={r.focus_correct === r.focus_total ? 'success' : 'warning'}>
           Từ trọng tâm: đúng {r.focus_correct}/{r.focus_total}
         </Chip>
-        <Chip tone={all ? "success" : ""}>
+        <Chip tone={all ? 'success' : ''}>
           Cả câu: đúng {r.correct}/{r.total} từ
         </Chip>
       </div>
@@ -79,12 +79,12 @@ export function SoundsPage() {
   const [index, setIndex] = useState(0);
   const [result, setResult] = useState<Fresh | null>(null);
   const keepRecording = useRecordings();
-  const [status, setStatus] = useState<Status>({ text: "", state: "" });
+  const [status, setStatus] = useState<Status>({ text: '', state: '' });
   const [scoring, setScoring] = useState(false);
   const audio = useRef<HTMLAudioElement | null>(null);
 
   const load = useCallback(async () => {
-    const fresh = await api<DrillState>("/api/drills");
+    const fresh = await api<DrillState>('/api/drills');
     // Keep the sentences already on screen: the personal set changes as you read, and the
     // position in it should not jump while you practise. Only the stats are refreshed.
     setData((old) =>
@@ -101,12 +101,12 @@ export function SoundsPage() {
   }, []);
 
   useEffect(() => {
-    document.title = "Luyện phát âm";
+    document.title = 'Luyện phát âm';
     void load();
     return () => audio.current?.pause();
   }, [load]);
 
-  const set = data?.sets.find((s) => s.id === params.get("set")) ?? data?.sets[0];
+  const set = data?.sets.find((s) => s.id === params.get('set')) ?? data?.sets[0];
   const sentence = set?.sentences[Math.min(index, set.sentences.length - 1)];
   const best: DrillBest | undefined = sentence ? set?.best?.[sentence.id] : undefined;
 
@@ -114,13 +114,13 @@ export function SoundsPage() {
     setParams({ set: id }, { replace: true });
     setIndex(0);
     setResult(null);
-    setStatus({ text: "", state: "" });
+    setStatus({ text: '', state: '' });
   };
 
   const goTo = (i: number) => {
     setIndex(i);
     setResult(null);
-    setStatus({ text: "", state: "" });
+    setStatus({ text: '', state: '' });
   };
   const go = (step: number) => {
     if (set) goTo((Math.min(index, set.sentences.length - 1) + step + set.sentences.length) % set.sentences.length);
@@ -131,9 +131,9 @@ export function SoundsPage() {
     audio.current?.pause();
     const a = new Audio();
     audio.current = a;
-    const url = `/api/drills/${set.id}/${sentence.id}/audio${slow ? "?slow=1" : ""}`;
+    const url = `/api/drills/${set.id}/${sentence.id}/audio${slow ? '?slow=1' : ''}`;
     void playApi(a, url, () => audio.current === a).catch(() =>
-      setStatus({ text: "Không phát được câu mẫu.", state: "error" }),
+      setStatus({ text: 'Không phát được câu mẫu.', state: 'error' }),
     );
   };
 
@@ -141,14 +141,14 @@ export function SoundsPage() {
     if (!set || !sentence) return;
     const previous = best; // before this reading: is the new one better?
     setScoring(true);
-    setStatus({ text: "Đang nhận dạng…", state: "busy" });
+    setStatus({ text: 'Đang nhận dạng…', state: 'busy' });
     try {
       const r = await postAudio<DrillResult>(`/api/drills/${set.id}/${sentence.id}`, blob);
       setResult({ ...r, audio: keepRecording(blob), newBest: !!r.heard && isNewBest(r, previous), first: !previous });
-      setStatus({ text: "", state: "" });
+      setStatus({ text: '', state: '' });
       void load();
     } catch (e) {
-      setStatus({ text: `Không chấm được: ${e instanceof Error ? e.message : e}`, state: "error" });
+      setStatus({ text: `Không chấm được: ${e instanceof Error ? e.message : e}`, state: 'error' });
     } finally {
       setScoring(false);
     }
@@ -158,12 +158,12 @@ export function SoundsPage() {
     onStart: () => {
       audio.current?.pause();
       setResult(null);
-      setStatus({ text: "Đang mở micro…", state: "busy" });
+      setStatus({ text: 'Đang mở micro…', state: 'busy' });
     },
-    onRecording: () => setStatus({ text: "Đang ghi âm… bấm lần nữa khi đọc xong", state: "recording" }),
+    onRecording: () => setStatus({ text: 'Đang ghi âm… bấm lần nữa khi đọc xong', state: 'recording' }),
     onRecorded: (blob) => void submit(blob),
-    onTooShort: () => setStatus({ text: "Ghi âm quá ngắn, hãy đọc hết rồi mới bấm dừng.", state: "warn" }),
-    onError: (msg) => setStatus({ text: `Không mở được micro: ${msg}`, state: "error" }),
+    onTooShort: () => setStatus({ text: 'Ghi âm quá ngắn, hãy đọc hết rồi mới bấm dừng.', state: 'warn' }),
+    onError: (msg) => setStatus({ text: `Không mở được micro: ${msg}`, state: 'error' }),
   });
 
   return (
@@ -184,7 +184,7 @@ export function SoundsPage() {
           {data && (
             <p className="sounds-recent">
               {data.recent.accuracy == null
-                ? "Chưa có lần đọc nào."
+                ? 'Chưa có lần đọc nào.'
                 : `${data.recent.attempts} lần đọc gần nhất (mọi nhóm, tính cả lần sai): đúng ${data.recent.accuracy}% từ trọng tâm. Mục tiêu qua giai đoạn: từ 90%.`}
             </p>
           )}
@@ -221,12 +221,12 @@ export function SoundsPage() {
                   return (
                     <li key={x.id}>
                       <button
-                        className={`drill-dot${tone ? ` ${tone}` : ""}${on ? " on" : ""}`}
+                        className={`drill-dot${tone ? ` ${tone}` : ''}${on ? ' on' : ''}`}
                         onClick={() => goTo(i)}
                         disabled={mic.recording}
-                        aria-current={on ? "step" : undefined}
+                        aria-current={on ? 'step' : undefined}
                         aria-label={`Câu ${i + 1}: ${
-                          b ? `tốt nhất đúng ${b.focus_correct}/${b.focus_total} từ trọng tâm` : "chưa đọc"
+                          b ? `tốt nhất đúng ${b.focus_correct}/${b.focus_total} từ trọng tâm` : 'chưa đọc'
                         }`}
                       >
                         {i + 1}
@@ -242,8 +242,8 @@ export function SoundsPage() {
               <>
                 <p className="drill-sentence" lang="en">
                   {markFocus(sentence.text, sentence.focus).map((w, i) => (
-                    <span key={i} className={w.focus ? "focus" : undefined}>
-                      {w.text}{" "}
+                    <span key={i} className={w.focus ? 'focus' : undefined}>
+                      {w.text}{' '}
                     </span>
                   ))}
                 </p>
@@ -258,15 +258,15 @@ export function SoundsPage() {
 
                 <div className="drill-mic">
                   <button
-                    className={`mic${mic.recording ? " rec" : ""}`}
+                    className={`mic${mic.recording ? ' rec' : ''}`}
                     {...mic.buttonProps}
                     disabled={scoring}
-                    aria-label={mic.recording ? "Đang ghi âm, bấm để dừng" : "Bấm để đọc"}
+                    aria-label={mic.recording ? 'Đang ghi âm, bấm để dừng' : 'Bấm để đọc'}
                   >
                     <MicIcon />
                   </button>
                   <StatusLine
-                    status={status.text ? status : { text: "Bấm micro để đọc, bấm lần nữa khi xong.", state: "" }}
+                    status={status.text ? status : { text: 'Bấm micro để đọc, bấm lần nữa khi xong.', state: '' }}
                   />
                 </div>
 
@@ -276,12 +276,12 @@ export function SoundsPage() {
                     head={
                       result.newBest ? (
                         <Chip tone="success">
-                          {result.first ? "Lần đọc đầu tiên của câu này" : "Kết quả tốt nhất mới"}
+                          {result.first ? 'Lần đọc đầu tiên của câu này' : 'Kết quả tốt nhất mới'}
                         </Chip>
                       ) : (
                         best && (
                           <span className="drill-best-note">
-                            Chưa vượt lần tốt nhất: đúng {best.focus_correct}/{best.focus_total} từ trọng tâm,{" "}
+                            Chưa vượt lần tốt nhất: đúng {best.focus_correct}/{best.focus_total} từ trọng tâm,{' '}
                             {best.correct}/{best.total} từ cả câu
                           </span>
                         )
@@ -313,7 +313,7 @@ export function SoundsPage() {
                     Câu trước
                   </button>
                   <button
-                    className={`btn btn-sm${result ? " btn-primary" : ""}`}
+                    className={`btn btn-sm${result ? ' btn-primary' : ''}`}
                     onClick={() => go(1)}
                     disabled={mic.recording || set.sentences.length < 2}
                   >

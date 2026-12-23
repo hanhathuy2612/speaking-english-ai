@@ -1,28 +1,28 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { api, postAudio } from "../../api/http";
-import type { FluencyResult, FluencyRound, FluencyRun, FluencyState } from "../../api/types";
-import { AppBar } from "../../components/AppBar";
-import { Lead } from "../../components/Lead";
-import { Recorder } from "../../components/Recorder";
-import type { Status } from "../../components/ui";
-import { ReplayButton } from "../../components/ReplayButton";
-import { useMic } from "../../hooks/useMic";
-import { useRecordings } from "../../hooks/useRecordings";
-import { fmtClock } from "../../lib/check";
-import { roundDelta } from "../../lib/fluency";
-import { fmtDate, fmtNum } from "../../lib/format";
-import type { WithAudio } from "../../lib/replay";
-import "../../styles/fluency.css";
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { api, postAudio } from '../../api/http';
+import type { FluencyResult, FluencyRound, FluencyRun, FluencyState } from '../../api/types';
+import { AppBar } from '../../components/AppBar';
+import { Lead } from '../../components/Lead';
+import { Recorder } from '../../components/Recorder';
+import type { Status } from '../../components/ui';
+import { ReplayButton } from '../../components/ReplayButton';
+import { useMic } from '../../hooks/useMic';
+import { useRecordings } from '../../hooks/useRecordings';
+import { fmtClock } from '../../lib/check';
+import { roundDelta } from '../../lib/fluency';
+import { fmtDate, fmtNum } from '../../lib/format';
+import type { WithAudio } from '../../lib/replay';
+import '../../styles/fluency.css';
 
 const ROUND_TIPS = [
-  "Kể trọn câu chuyện, có mở đầu, các ý chính và kết. Không cần vội.",
-  "Kể lại đúng nội dung vừa rồi, giữ đủ các ý, nhưng gọn và nhanh hơn.",
-  "Lần cuối: vẫn đủ ý, nói liền một mạch. Những câu đã nói hai lần giờ sẽ ra nhanh hơn.",
+  'Kể trọn câu chuyện, có mở đầu, các ý chính và kết. Không cần vội.',
+  'Kể lại đúng nội dung vừa rồi, giữ đủ các ý, nhưng gọn và nhanh hơn.',
+  'Lần cuối: vẫn đủ ý, nói liền một mạch. Những câu đã nói hai lần giờ sẽ ra nhanh hơn.',
 ];
 
 function RoundsTable({ rounds, limits }: { rounds: WithAudio<FluencyRound>[]; limits: number[] }) {
-  const speed = roundDelta(rounds, "wpm_speaking");
-  const pauses = roundDelta(rounds, "hesitations_per_100");
+  const speed = roundDelta(rounds, 'wpm_speaking');
+  const pauses = roundDelta(rounds, 'hesitations_per_100');
   return (
     <div className="table-wrap">
       <table>
@@ -61,8 +61,8 @@ function RoundsTable({ rounds, limits }: { rounds: WithAudio<FluencyRound>[]; li
               <th scope="row" colSpan={2}>
                 Thay đổi
               </th>
-              <td className={`num ${speed?.tone ?? ""}`}>{speed?.text ?? "–"}</td>
-              <td className={`num ${pauses?.tone ?? ""}`}>{pauses?.text ?? "–"}</td>
+              <td className={`num ${speed?.tone ?? ''}`}>{speed?.text ?? '–'}</td>
+              <td className={`num ${pauses?.tone ?? ''}`}>{pauses?.text ?? '–'}</td>
             </tr>
           </tfoot>
         )}
@@ -74,7 +74,7 @@ function RoundsTable({ rounds, limits }: { rounds: WithAudio<FluencyRound>[]; li
 function Past({ runs }: { runs: FluencyRun[] }) {
   const done = runs.filter((r) => r.complete);
   if (!done.length) return null;
-  const arrow = (vals: (number | null)[]) => vals.map(fmtNum).join(" → ");
+  const arrow = (vals: (number | null)[]) => vals.map(fmtNum).join(' → ');
   return (
     <section className="card table-card">
       <h2>Các bài đã làm trọn</h2>
@@ -114,17 +114,17 @@ export function FluencyPage() {
   const [results, setResults] = useState<WithAudio<FluencyResult>[]>([]);
   const keepRecording = useRecordings();
   const [scoring, setScoring] = useState(false);
-  const [status, setStatus] = useState<Status>({ text: "", state: "" });
+  const [status, setStatus] = useState<Status>({ text: '', state: '' });
   const [elapsed, setElapsed] = useState(0);
   const startedAt = useRef(0);
 
   const load = useCallback(async (exclude?: string) => {
-    const q = exclude ? `?exclude=${encodeURIComponent(exclude)}` : "";
+    const q = exclude ? `?exclude=${encodeURIComponent(exclude)}` : '';
     setData(await api<FluencyState>(`/api/fluency${q}`));
   }, []);
 
   useEffect(() => {
-    document.title = "Nói dài 4–3–2";
+    document.title = 'Nói dài 4–3–2';
     void load();
   }, [load]);
 
@@ -137,33 +137,33 @@ export function FluencyPage() {
     setRun(null);
     setResults([]);
     setElapsed(0);
-    setStatus({ text: "", state: "" });
+    setStatus({ text: '', state: '' });
     void load(exclude);
   };
 
   const submit = async (blob: Blob) => {
     if (!data) return;
     setScoring(true);
-    setStatus({ text: "Đang nhận dạng và đo…", state: "busy" });
+    setStatus({ text: 'Đang nhận dạng và đo…', state: 'busy' });
     try {
-      const q = run ? `?run=${run}` : "";
+      const q = run ? `?run=${run}` : '';
       const r = await postAudio<FluencyResult>(`/api/fluency/${encodeURIComponent(data.prompt.id)}/${round}${q}`, blob);
       setRun(r.run);
       setResults((rs) => [...rs, { ...r, audio: keepRecording(blob) }]);
       setStatus(
         r.measurable
-          ? { text: "", state: "" }
+          ? { text: '', state: '' }
           : {
-              text: "Lần này chưa đủ 30 giây tiếng Anh nên chưa tính tốc độ. Bạn có thể thử lại lần này.",
-              state: "warn",
+              text: 'Lần này chưa đủ 30 giây tiếng Anh nên chưa tính tốc độ. Bạn có thể thử lại lần này.',
+              state: 'warn',
             },
       );
       if (results.length + 1 >= limits.length) {
-        const fresh = await api<FluencyState>("/api/fluency");
+        const fresh = await api<FluencyState>('/api/fluency');
         setData((d) => (d ? { ...d, runs: fresh.runs } : fresh));
       }
     } catch (e) {
-      setStatus({ text: `Không chấm được: ${e instanceof Error ? e.message : e}`, state: "error" });
+      setStatus({ text: `Không chấm được: ${e instanceof Error ? e.message : e}`, state: 'error' });
     } finally {
       setScoring(false);
     }
@@ -174,11 +174,11 @@ export function FluencyPage() {
     onRecording: () => {
       startedAt.current = Date.now();
       setElapsed(0);
-      setStatus({ text: "Đang ghi âm… bấm lần nữa khi kể xong", state: "recording" });
+      setStatus({ text: 'Đang ghi âm… bấm lần nữa khi kể xong', state: 'recording' });
     },
     onRecorded: (blob) => void submit(blob),
-    onTooShort: () => setStatus({ text: "Ghi âm quá ngắn, hãy thử lại.", state: "warn" }),
-    onError: (msg) => setStatus({ text: `Không mở được micro: ${msg}`, state: "error" }),
+    onTooShort: () => setStatus({ text: 'Ghi âm quá ngắn, hãy thử lại.', state: 'warn' }),
+    onError: (msg) => setStatus({ text: `Không mở được micro: ${msg}`, state: 'error' }),
   });
 
   useEffect(() => {
@@ -218,7 +218,7 @@ export function FluencyPage() {
                 className="btn btn-ghost btn-sm"
                 onClick={() => reset(data.prompt.id)}
                 disabled={busy || results.length > 0}
-                title={results.length ? "Làm hết 3 lần với đề này trước" : undefined}
+                title={results.length ? 'Làm hết 3 lần với đề này trước' : undefined}
               >
                 Đổi đề
               </button>
@@ -232,8 +232,8 @@ export function FluencyPage() {
               {limits.map((l, i) => (
                 <li
                   key={l}
-                  className={i < results.length ? "done" : i === results.length && !finished ? "now" : ""}
-                  aria-current={i === results.length && !finished ? "step" : undefined}
+                  className={i < results.length ? 'done' : i === results.length && !finished ? 'now' : ''}
+                  aria-current={i === results.length && !finished ? 'step' : undefined}
                 >
                   Lần {i + 1} · {fmtClock(l)}
                 </li>
@@ -262,7 +262,7 @@ export function FluencyPage() {
                   goal={limit}
                   goalLabel={`tối đa ${fmtClock(limit)}, tự dừng khi hết giờ`}
                   status={
-                    status.text ? status : { text: "Bấm nút micro để bắt đầu kể, bấm lần nữa khi xong.", state: "" }
+                    status.text ? status : { text: 'Bấm nút micro để bắt đầu kể, bấm lần nữa khi xong.', state: '' }
                   }
                   onToggle={mic.toggle}
                 />
@@ -277,7 +277,7 @@ export function FluencyPage() {
                     className="btn btn-ghost btn-sm"
                     onClick={() => {
                       setResults((rs) => rs.slice(0, -1));
-                      setStatus({ text: "", state: "" });
+                      setStatus({ text: '', state: '' });
                     }}
                   >
                     Làm lại lần {results.length}

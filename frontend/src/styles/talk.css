@@ -40,11 +40,11 @@
   color: var(--text-2);
 }
 .talk-compare li.up .talk-compare-before::after {
-  content: " · tốt hơn";
+  content: ' · tốt hơn';
   color: var(--success);
 }
 .talk-compare li.down .talk-compare-before::after {
-  content: " · kém hơn";
+  content: ' · kém hơn';
   color: var(--warning);
 }
 .stuck-list {

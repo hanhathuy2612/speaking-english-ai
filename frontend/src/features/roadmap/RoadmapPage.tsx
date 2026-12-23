@@ -1,41 +1,41 @@
-import { useEffect, useState } from "react";
-import { Link } from "react-router";
-import { api } from "../../api/http";
-import type { CheckRow, Stage, Topic, UnitStatus } from "../../api/types";
-import { AppBar } from "../../components/AppBar";
-import { Lead } from "../../components/Lead";
-import { CheckIcon, LockIcon, XIcon } from "../../components/Icons";
-import { Chip } from "../../components/ui";
-import { fmtClock } from "../../lib/check";
-import { fmtDate, fmtNum } from "../../lib/format";
-import { unitLink, unitState } from "../../lib/roadmap";
-import { requirementText } from "../../lib/stages";
-import "../../styles/roadmap.css";
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router';
+import { api } from '../../api/http';
+import type { CheckRow, Stage, Topic, UnitStatus } from '../../api/types';
+import { AppBar } from '../../components/AppBar';
+import { Lead } from '../../components/Lead';
+import { CheckIcon, LockIcon, XIcon } from '../../components/Icons';
+import { Chip } from '../../components/ui';
+import { fmtClock } from '../../lib/check';
+import { fmtDate, fmtNum } from '../../lib/format';
+import { unitLink, unitState } from '../../lib/roadmap';
+import { requirementText } from '../../lib/stages';
+import '../../styles/roadmap.css';
 
 const STATE_CHIP = {
-  done: { tone: "success", text: "Hoàn thành" },
-  started: { tone: "warning", text: "Đang tập dở" },
-  new: { tone: "", text: "Chưa tập" },
+  done: { tone: 'success', text: 'Hoàn thành' },
+  started: { tone: 'warning', text: 'Đang tập dở' },
+  new: { tone: '', text: 'Chưa tập' },
 } as const;
 
 const STAGE_CHIP = {
-  passed: { tone: "success", text: "Đã qua" },
-  current: { tone: "warning", text: "Đang học" },
-  locked: { tone: "", text: "Chưa mở" },
+  passed: { tone: 'success', text: 'Đã qua' },
+  current: { tone: 'warning', text: 'Đang học' },
+  locked: { tone: '', text: 'Chưa mở' },
 } as const;
 
 const PRACTICE = {
   drills: {
-    to: "/sounds",
-    title: "Luyện phát âm",
-    text: "Năm nhóm câu nhắm vào các lỗi đã đo trên giọng bạn, cộng nhóm câu bạn từng đọc sai.",
-    action: "Mở trang Phát âm",
+    to: '/sounds',
+    title: 'Luyện phát âm',
+    text: 'Năm nhóm câu nhắm vào các lỗi đã đo trên giọng bạn, cộng nhóm câu bạn từng đọc sai.',
+    action: 'Mở trang Phát âm',
   },
   fluency: {
-    to: "/fluency",
-    title: "Nói dài 4–3–2",
-    text: "Kể cùng một chuyện ba lần trong 4, 3 rồi 2 phút; app đo tốc độ và ngập ngừng từng lần.",
-    action: "Mở trang Nói dài",
+    to: '/fluency',
+    title: 'Nói dài 4–3–2',
+    text: 'Kể cùng một chuyện ba lần trong 4, 3 rồi 2 phút; app đo tốc độ và ngập ngừng từng lần.',
+    action: 'Mở trang Nói dài',
   },
 } as const;
 
@@ -43,7 +43,7 @@ function UnitCard({ u, next, locked }: { u: UnitStatus; next: boolean; locked: b
   const st = unitState(u);
   const chip = STATE_CHIP[st];
   return (
-    <li className={`card unit-card ${st}${next ? " next" : ""}`}>
+    <li className={`card unit-card ${st}${next ? ' next' : ''}`}>
       <div className="unit-head">
         <h3>{u.title}</h3>
         {next ? <Chip tone="warning">Bài tiếp theo</Chip> : <Chip tone={chip.tone}>{chip.text}</Chip>}
@@ -54,8 +54,8 @@ function UnitCard({ u, next, locked }: { u: UnitStatus; next: boolean; locked: b
           {u.lesson ? `Bài giảng + ${u.questions} câu hỏi` : `${u.questions} câu hỏi`}
           {u.sessions > 0 && ` · đã tập ${u.sessions} lần · gần nhất ${fmtDate(u.last_at!, false)}`}
         </span>
-        <Link className={`btn btn-sm${next ? " btn-primary" : locked ? " btn-ghost" : ""}`} to={unitLink(u)}>
-          {locked ? "Tập trước" : st === "new" ? "Bắt đầu" : "Luyện lại"}
+        <Link className={`btn btn-sm${next ? ' btn-primary' : locked ? ' btn-ghost' : ''}`} to={unitLink(u)}>
+          {locked ? 'Tập trước' : st === 'new' ? 'Bắt đầu' : 'Luyện lại'}
         </Link>
       </div>
     </li>
@@ -71,7 +71,7 @@ function TopicBlock({ t, nextId, locked }: { t: Topic; nextId: string | null; lo
           <h3>{t.title}</h3>
           <p>{t.description}</p>
         </div>
-        <Chip tone={done === t.units.length ? "success" : ""}>
+        <Chip tone={done === t.units.length ? 'success' : ''}>
           {done}/{t.units.length} bài
         </Chip>
       </div>
@@ -86,8 +86,8 @@ function TopicBlock({ t, nextId, locked }: { t: Topic; nextId: string | null; lo
 
 function StageSection({ s, index, nextId }: { s: Stage; index: number; nextId: string | null }) {
   const chip = STAGE_CHIP[s.status];
-  const locked = s.status === "locked";
-  const checkMissing = s.requirements.some((r) => r.kind === "check" && !r.met);
+  const locked = s.status === 'locked';
+  const checkMissing = s.requirements.some((r) => r.kind === 'check' && !r.met);
   const practice = s.practice && PRACTICE[s.practice];
   const body = (
     <div className="stage-body">
@@ -97,7 +97,7 @@ function StageSection({ s, index, nextId }: { s: Stage; index: number; nextId: s
             <h3>{practice.title}</h3>
             <p>{practice.text}</p>
           </div>
-          <Link className={`btn btn-sm${s.status === "current" ? " btn-primary" : ""}`} to={practice.to}>
+          <Link className={`btn btn-sm${s.status === 'current' ? ' btn-primary' : ''}`} to={practice.to}>
             {practice.action}
           </Link>
         </div>
@@ -111,7 +111,7 @@ function StageSection({ s, index, nextId }: { s: Stage; index: number; nextId: s
     <section className={`stage stage-${s.status}`} aria-labelledby={`stage-${s.id}`}>
       <div className="stage-head">
         <span className={`stage-step stage-step-${s.status}`} aria-hidden>
-          {s.status === "passed" ? <CheckIcon size={14} /> : locked ? <LockIcon /> : index + 1}
+          {s.status === 'passed' ? <CheckIcon size={14} /> : locked ? <LockIcon /> : index + 1}
         </span>
         <div className="stage-text">
           <h2 id={`stage-${s.id}`}>
@@ -124,25 +124,25 @@ function StageSection({ s, index, nextId }: { s: Stage; index: number; nextId: s
 
       {s.requirements.length > 0 && (
         <div className="stage-gate">
-          <p className="eyebrow">{locked ? "Để qua giai đoạn này, cần" : "Tiêu chí qua giai đoạn"}</p>
+          <p className="eyebrow">{locked ? 'Để qua giai đoạn này, cần' : 'Tiêu chí qua giai đoạn'}</p>
           <ul className="criteria">
             {s.requirements.map((r, i) => {
               const { label, value } = requirementText(r);
               return (
-                <li key={i} className={r.met ? "pass" : "fail"}>
+                <li key={i} className={r.met ? 'pass' : 'fail'}>
                   <span className="criterion-mark" aria-hidden>
                     {r.met ? <CheckIcon size={12} /> : <XIcon size={12} />}
                   </span>
                   <span className="criterion-label">
                     {label}
-                    <span className="sr-only">{r.met ? ": đạt" : ": chưa đạt"}</span>
+                    <span className="sr-only">{r.met ? ': đạt' : ': chưa đạt'}</span>
                   </span>
                   <span className="criterion-value">{value}</span>
                 </li>
               );
             })}
           </ul>
-          {s.status === "current" && checkMissing && (
+          {s.status === 'current' && checkMissing && (
             <Link className="btn btn-sm stage-check-link" to="/check">
               Làm bài kiểm tra nói
             </Link>
@@ -150,11 +150,11 @@ function StageSection({ s, index, nextId }: { s: Stage; index: number; nextId: s
         </div>
       )}
 
-      {s.status === "current" ? (
+      {s.status === 'current' ? (
         body
       ) : (
         <details className="stage-more">
-          <summary>{locked ? "Xem trước nội dung (vẫn tập trước được)" : "Xem lại nội dung"}</summary>
+          <summary>{locked ? 'Xem trước nội dung (vẫn tập trước được)' : 'Xem lại nội dung'}</summary>
           {body}
         </details>
       )}
@@ -187,8 +187,8 @@ function CheckCard({ checks }: { checks: CheckRow[] }) {
           </>
         )}
       </div>
-      <Link className={`btn${last ? "" : " btn-primary"}`} to="/check">
-        {last ? "Kiểm tra lại" : "Làm bài đầu vào"}
+      <Link className={`btn${last ? '' : ' btn-primary'}`} to="/check">
+        {last ? 'Kiểm tra lại' : 'Làm bài đầu vào'}
       </Link>
     </section>
   );
@@ -200,16 +200,16 @@ export function RoadmapPage() {
   const [checks, setChecks] = useState<CheckRow[] | null>(null);
 
   useEffect(() => {
-    document.title = "Lộ trình luyện nói";
+    document.title = 'Lộ trình luyện nói';
     void (async () => {
-      const data = await api<{ stages: Stage[]; next_unit: string | null }>("/api/stages");
+      const data = await api<{ stages: Stage[]; next_unit: string | null }>('/api/stages');
       setStages(data.stages);
       setNextId(data.next_unit);
     })();
-    void (async () => setChecks((await api<{ checks: CheckRow[] }>("/api/check")).checks))();
+    void (async () => setChecks((await api<{ checks: CheckRow[] }>('/api/check')).checks))();
   }, []);
 
-  const passed = stages?.filter((s) => s.status === "passed").length ?? 0;
+  const passed = stages?.filter((s) => s.status === 'passed').length ?? 0;
 
   return (
     <>

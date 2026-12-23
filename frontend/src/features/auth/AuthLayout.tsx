@@ -1,7 +1,7 @@
-import * as React from "react";
-import { ReactNode } from "react";
-import { ChatIcon } from "../../components/Icons";
-import "../../styles/auth.css";
+import * as React from 'react';
+import { ReactNode } from 'react';
+import { ChatIcon } from '../../components/Icons';
+import '../../styles/auth.css';
 
 /** Centered card used by the pages shown before login (and by the email link pages). */
 export function AuthLayout({ title, children }: { title: string; children: ReactNode }) {

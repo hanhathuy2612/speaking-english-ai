@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState } from "react";
-import type { AnswerStep, StuckPoint } from "../../api/types";
-import { CheckIcon } from "../../components/Icons";
-import type { Status } from "../../components/ui";
-import { useMic } from "../../hooks/useMic";
-import { compareTalks } from "../../lib/talks";
-import "../../styles/talk.css";
+import { useEffect, useRef, useState } from 'react';
+import type { AnswerStep, StuckPoint } from '../../api/types';
+import { CheckIcon } from '../../components/Icons';
+import type { Status } from '../../components/ui';
+import { useMic } from '../../hooks/useMic';
+import { compareTalks } from '../../lib/talks';
+import '../../styles/talk.css';
 
 /** Pieces shared by the talk practice page and learning after a check (docs/features/talk-lessons.md). */
 
@@ -19,11 +19,11 @@ export function useTalkRecorder(onRecorded: (blob: Blob) => void, setStatus: (s:
     onRecording: () => {
       startedAt.current = Date.now();
       setElapsed(0);
-      setStatus({ text: "Đang ghi âm… bấm lần nữa khi nói xong", state: "recording" });
+      setStatus({ text: 'Đang ghi âm… bấm lần nữa khi nói xong', state: 'recording' });
     },
     onRecorded,
-    onTooShort: () => setStatus({ text: "Ghi âm quá ngắn, hãy thử lại.", state: "warn" }),
-    onError: (msg) => setStatus({ text: `Không mở được micro: ${msg}`, state: "error" }),
+    onTooShort: () => setStatus({ text: 'Ghi âm quá ngắn, hãy thử lại.', state: 'warn' }),
+    onError: (msg) => setStatus({ text: `Không mở được micro: ${msg}`, state: 'error' }),
   });
   useEffect(() => {
     if (!mic.recording) return;
@@ -52,7 +52,7 @@ export function CompareRows({
   return (
     <ul className="talk-compare">
       {compareTalks(now, before).map((r) => (
-        <li key={r.label} className={r.better == null ? "" : r.better ? "up" : "down"}>
+        <li key={r.label} className={r.better == null ? '' : r.better ? 'up' : 'down'}>
           <span className="talk-compare-label">{r.label}</span>
           <span className="talk-compare-now">{r.now}</span>
           {r.before != null && (
@@ -74,8 +74,8 @@ export function StuckList({ points }: { points: StuckPoint[] }) {
       {points.map((p, i) => (
         <li key={i}>
           <p className="stuck-said" lang="en">
-            …{p.before} <span className="stuck-pause">⏸ {p.pause_s.toString().replace(".", ",")} giây</span> {p.after}
-            {/[.?!]$/.test(p.after) ? "" : "…"}
+            …{p.before} <span className="stuck-pause">⏸ {p.pause_s.toString().replace('.', ',')} giây</span> {p.after}
+            {/[.?!]$/.test(p.after) ? '' : '…'}
           </p>
           {p.say && (
             <p className="stuck-say" lang="en">
@@ -89,17 +89,17 @@ export function StuckList({ points }: { points: StuckPoint[] }) {
 }
 
 /** The five-step frame of a talk; after a talk, the steps you said are ticked. */
-export function FrameList({ steps }: { steps: (Omit<AnswerStep, "done"> & { done?: boolean })[] }) {
+export function FrameList({ steps }: { steps: (Omit<AnswerStep, 'done'> & { done?: boolean })[] }) {
   return (
     <ol className="talk-frame">
       {steps.map((st) => (
-        <li key={st.say} className={st.done ? "done" : ""}>
+        <li key={st.say} className={st.done ? 'done' : ''}>
           <span className="talk-frame-mark" aria-hidden>
             {st.done ? <CheckIcon size={10} /> : null}
           </span>
           <span className="talk-frame-hint">
             {st.hint}
-            {st.done != null && <span className="sr-only">{st.done ? ": đã nói" : ": chưa nói"}</span>}
+            {st.done != null && <span className="sr-only">{st.done ? ': đã nói' : ': chưa nói'}</span>}
           </span>
           <span className="talk-frame-say" lang="en">
             {st.say}

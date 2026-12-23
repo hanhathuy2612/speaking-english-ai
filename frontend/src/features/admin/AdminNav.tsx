@@ -1,5 +1,5 @@
-import { NavLink } from "react-router";
-import "../../styles/admin.css";
+import { NavLink } from 'react-router';
+import '../../styles/admin.css';
 
 /** Tabs between the admin pages (docs/features/accounts.md, docs/features/content-admin.md). */
 export function AdminNav() {

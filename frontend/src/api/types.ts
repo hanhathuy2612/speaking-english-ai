@@ -8,7 +8,7 @@ export type Speech = {
   low_conf: string[];
 };
 
-export type UnclearReason = "not_english" | "low_confidence";
+export type UnclearReason = 'not_english' | 'low_confidence';
 
 /** One unit on the roadmap, with practice status from the history store. */
 export type UnitStatus = {
@@ -64,7 +64,7 @@ export type LessonData = {
 
 /** A talk lesson (GET /api/talks/<id>): the lesson as for a unit, plus the two-minute frame. */
 export type TalkData = LessonData & {
-  kind: "talk";
+  kind: 'talk';
   title_vi: string;
   frame: { hint: string; say: string }[];
   practice: CheckPrompt[];
@@ -74,17 +74,17 @@ export type TalkData = LessonData & {
 export type LessonReading = {
   target: string;
   heard: string;
-  compare: ShadowResult["compare"];
+  compare: ShadowResult['compare'];
 };
 
 export type CompareItem =
   | {
-      kind: "word";
+      kind: 'word';
       text: string;
-      status: "ok" | "wrong" | "miss";
+      status: 'ok' | 'wrong' | 'miss';
       heard?: string | null;
     }
-  | { kind: "extra"; text: string };
+  | { kind: 'extra'; text: string };
 
 export type ShadowResult = {
   target: string;
@@ -130,10 +130,10 @@ export type Metrics = {
 };
 
 export type ServerMessage =
-  | { type: "started"; unit: UnitInfo }
-  | { type: "status"; msg: "transcribing" | "thinking" }
+  | { type: 'started'; unit: UnitInfo }
+  | { type: 'status'; msg: 'transcribing' | 'thinking' }
   | {
-      type: "transcript";
+      type: 'transcript';
       text: string;
       speech: Speech;
       used: number[];
@@ -141,25 +141,25 @@ export type ServerMessage =
       reason: UnclearReason | null;
       conf: number | null;
     }
-  | { type: "sentence"; text: string; role: "ai" | "model" }
-  | { type: "note"; text: string; retry: boolean; steps: AnswerStep[] }
-  | ({ type: "shadow_result" } & ShadowResult)
-  | ({ type: "retell_result" } & RetellResult)
-  | ({ type: "metrics" } & Metrics)
-  | { type: "progress"; q: number; n: number; done: boolean }
-  | ({ type: "summary" } & SessionSummary)
-  | { type: "undone"; used: number[] }
-  | { type: "turn_done"; can_undo?: boolean }
-  | { type: "error"; msg: string };
+  | { type: 'sentence'; text: string; role: 'ai' | 'model' }
+  | { type: 'note'; text: string; retry: boolean; steps: AnswerStep[] }
+  | ({ type: 'shadow_result' } & ShadowResult)
+  | ({ type: 'retell_result' } & RetellResult)
+  | ({ type: 'metrics' } & Metrics)
+  | { type: 'progress'; q: number; n: number; done: boolean }
+  | ({ type: 'summary' } & SessionSummary)
+  | { type: 'undone'; used: number[] }
+  | { type: 'turn_done'; can_undo?: boolean }
+  | { type: 'error'; msg: string };
 
 export type ClientMessage =
-  | { type: "auth"; token: string } // always the first message: the access token (JWT)
-  | { type: "start"; unit: string }
-  | { type: "text"; text: string }
-  | { type: "undo" }
-  | { type: "shadow"; text: string }
-  | { type: "retell" }
-  | { type: "say_it"; text: string };
+  | { type: 'auth'; token: string } // always the first message: the access token (JWT)
+  | { type: 'start'; unit: string }
+  | { type: 'text'; text: string }
+  | { type: 'undo' }
+  | { type: 'shadow'; text: string }
+  | { type: 'retell' }
+  | { type: 'say_it'; text: string };
 
 export type HistorySession = {
   id: number;
@@ -185,7 +185,7 @@ export type BenchItem = { text: string; done: boolean };
 
 // ----- Speaking check (docs/features/speaking-check.md) -----
 
-export type TalkKind = "opinion" | "story" | "explain" | "describe";
+export type TalkKind = 'opinion' | 'story' | 'explain' | 'describe';
 
 export type CheckPrompt = { id: string; text: string; hint: string; kind?: TalkKind };
 
@@ -238,7 +238,7 @@ export type TalkPracticeResult = TalkMeasure & {
 };
 
 export type CheckCriterion = {
-  key: "duration" | "wpm_speaking" | "hesitations_per_100" | "english";
+  key: 'duration' | 'wpm_speaking' | 'hesitations_per_100' | 'english';
   label: string;
   value: number | boolean | null;
   target: number | boolean;
@@ -370,19 +370,19 @@ export type CheckLevel = {
 
 export type Requirement =
   | {
-      kind: "units" | "drill_sets" | "fluency_runs";
+      kind: 'units' | 'drill_sets' | 'fluency_runs';
       done: number;
       total: number;
       met: boolean;
     }
   | ({
-      kind: "drill_accuracy";
+      kind: 'drill_accuracy';
       target: number;
       window: number;
       met: boolean;
     } & FocusAccuracy)
   | {
-      kind: "check";
+      kind: 'check';
       target: CheckLevel;
       // the check that met the level, otherwise the latest one
       latest: {
@@ -394,13 +394,13 @@ export type Requirement =
       met: boolean;
     };
 
-export type StageStatus = "passed" | "current" | "locked";
+export type StageStatus = 'passed' | 'current' | 'locked';
 
 export type Stage = {
   id: string;
   title: string;
   goal: string;
-  practice?: "drills" | "fluency";
+  practice?: 'drills' | 'fluency';
   topics: Topic[];
   requirements: Requirement[];
   status: StageStatus;
@@ -410,7 +410,7 @@ export type Stage = {
 
 export type ReviewCard = {
   id: number;
-  kind: "note" | "phrase" | "talk"; // talk: a phrase picked after a speaking check
+  kind: 'note' | 'phrase' | 'talk'; // talk: a phrase picked after a speaking check
   unit_id: string;
   unit_title: string;
   question: string;
@@ -435,7 +435,7 @@ export type ReviewState = { enabled: boolean; stats: ReviewStats; cards: ReviewC
 
 export type ReviewAttempt = {
   heard: string;
-  suggest: "good" | "again";
+  suggest: 'good' | 'again';
   phrase_used?: boolean; // phrase cards
   items?: CompareItem[]; // note cards: the NOTE word by word against what you said
   correct?: number;
@@ -449,7 +449,7 @@ export type HistoryTurn = {
   created_at: string;
   question: string;
   answer: string;
-  source: "voice" | "text";
+  source: 'voice' | 'text';
   unclear: number; // 1 = not sent to the AI (not English, or unclear audio)
   note: string | null;
   words: number | null;
@@ -459,7 +459,7 @@ export type HistoryTurn = {
 
 // ----- Accounts (docs/features/accounts.md) -----
 
-export type Role = "user" | "admin";
+export type Role = 'user' | 'admin';
 
 export type User = {
   id: number;
@@ -504,7 +504,7 @@ export type ContentUnitRow = {
   title: string;
   questions: number;
   lesson: boolean;
-  source: "file" | "admin"; // admin: edited on the web, no longer follows units.json
+  source: 'file' | 'admin'; // admin: edited on the web, no longer follows units.json
   deleted: boolean;
   invalid: boolean; // fails a newer content rule: left out of the app until fixed
   updated_at: string | null;

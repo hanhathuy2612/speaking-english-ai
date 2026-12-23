@@ -47,6 +47,7 @@ Sửa giao diện thì build lại (`npm run build` trong `frontend/`) rồi t�
 cd backend
 pip install -r requirements-dev.txt
 python -m pytest
+ruff check .
 
 cd frontend
 npm run dev        # http://localhost:5173, tự nạp lại khi sửa, gọi backend ở cổng 8000

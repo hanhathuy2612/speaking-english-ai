@@ -1,29 +1,29 @@
-import { useCallback, useEffect, useState } from "react";
-import { api } from "../../api/http";
-import type { Role, User } from "../../api/types";
-import { useUser } from "../../auth/AuthContext";
-import { AppBar } from "../../components/AppBar";
-import { Chip } from "../../components/ui";
-import { fmtDate } from "../../lib/format";
-import { Field, FormError, onSubmit } from "../auth/AuthLayout";
-import { AdminNav } from "./AdminNav";
-import "../../styles/auth.css";
+import { useCallback, useEffect, useState } from 'react';
+import { api } from '../../api/http';
+import type { Role, User } from '../../api/types';
+import { useUser } from '../../auth/AuthContext';
+import { AppBar } from '../../components/AppBar';
+import { Chip } from '../../components/ui';
+import { fmtDate } from '../../lib/format';
+import { Field, FormError, onSubmit } from '../auth/AuthLayout';
+import { AdminNav } from './AdminNav';
+import '../../styles/auth.css';
 
 function NewUserForm({ onCreated }: { onCreated: () => void }) {
-  const [email, setEmail] = useState("");
-  const [name, setName] = useState("");
-  const [password, setPassword] = useState("");
-  const [role, setRole] = useState<Role>("user");
-  const [error, setError] = useState("");
+  const [email, setEmail] = useState('');
+  const [name, setName] = useState('');
+  const [password, setPassword] = useState('');
+  const [role, setRole] = useState<Role>('user');
+  const [error, setError] = useState('');
 
   const submit = async () => {
-    setError("");
+    setError('');
     try {
-      await api("/api/admin/users", { body: { email, name, password, role } });
-      setEmail("");
-      setName("");
-      setPassword("");
-      setRole("user");
+      await api('/api/admin/users', { body: { email, name, password, role } });
+      setEmail('');
+      setName('');
+      setPassword('');
+      setRole('user');
       onCreated();
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -66,7 +66,7 @@ function NewUserForm({ onCreated }: { onCreated: () => void }) {
 function UserRow({ u, me, onChange }: { u: User; me: User; onChange: (msg: string) => void }) {
   const patch = async (body: Record<string, unknown>, done: string) => {
     try {
-      await api(`/api/admin/users/${u.id}`, { method: "PATCH", body });
+      await api(`/api/admin/users/${u.id}`, { method: 'PATCH', body });
       onChange(done);
     } catch (e) {
       onChange(e instanceof Error ? e.message : String(e));
@@ -79,7 +79,7 @@ function UserRow({ u, me, onChange }: { u: User; me: User; onChange: (msg: strin
   const self = u.id === me.id;
 
   return (
-    <tr className={u.disabled ? "muted" : ""}>
+    <tr className={u.disabled ? 'muted' : ''}>
       <td>
         <div className="admin-user-name">{u.name}</div>
         <div className="admin-user-email">{u.email}</div>
@@ -123,7 +123,7 @@ function UserRow({ u, me, onChange }: { u: User; me: User; onChange: (msg: strin
                 void patch({ disabled: !u.disabled }, u.disabled ? `Đã mở khóa ${u.email}.` : `Đã khóa ${u.email}.`)
               }
             >
-              {u.disabled ? "Mở khóa" : "Khóa"}
+              {u.disabled ? 'Mở khóa' : 'Khóa'}
             </button>
           )}
         </div>
@@ -135,10 +135,10 @@ function UserRow({ u, me, onChange }: { u: User; me: User; onChange: (msg: strin
 export function UsersPage() {
   const me = useUser();
   const [users, setUsers] = useState<User[] | null>(null);
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useState('');
 
   const load = useCallback(() => {
-    api<User[]>("/api/admin/users")
+    api<User[]>('/api/admin/users')
       .then(setUsers)
       .catch((e) => setMessage(e.message));
   }, []);
@@ -152,7 +152,7 @@ export function UsersPage() {
         <AdminNav />
         <NewUserForm
           onCreated={() => {
-            setMessage("Đã tạo tài khoản.");
+            setMessage('Đã tạo tài khoản.');
             load();
           }}
         />

@@ -273,7 +273,7 @@
   justify-content: flex-end;
 }
 .bubble:empty::after {
-  content: "…";
+  content: '…';
   color: var(--text-3);
 }
 
@@ -659,9 +659,9 @@
     display: grid;
     grid-template-columns: 1fr auto 1fr;
     grid-template-areas:
-      "input input input"
-      "status status status"
-      "kbd mic .";
+      'input input input'
+      'status status status'
+      'kbd mic .';
     align-items: center;
     gap: 8px;
     padding: 10px 12px;

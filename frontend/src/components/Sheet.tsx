@@ -1,5 +1,5 @@
-import { type ReactNode, useEffect, useRef } from "react";
-import { XIcon } from "./Icons";
+import { type ReactNode, useEffect, useRef } from 'react';
+import { XIcon } from './Icons';
 
 /**
  * Bottom sheet on a native <dialog>: the browser handles the backdrop, focus and Escape.

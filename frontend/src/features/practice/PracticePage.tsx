@@ -1,37 +1,37 @@
-import { type KeyboardEvent, useEffect, useRef, useState } from "react";
-import { Link, useSearchParams } from "react-router";
-import { AppBar } from "../../components/AppBar";
-import { BookIcon, KeyboardIcon, MicIcon, TargetIcon } from "../../components/Icons";
-import { Sheet } from "../../components/Sheet";
-import { StatusLine } from "../../components/ui";
-import { useMic } from "../../hooks/useMic";
-import "../../styles/practice.css";
-import { Chat } from "./Chat";
-import { CoachCard } from "./CoachCard";
-import { Sidebar } from "./Sidebar";
-import { useInterview } from "./useInterview";
+import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
+import { Link, useSearchParams } from 'react-router';
+import { AppBar } from '../../components/AppBar';
+import { BookIcon, KeyboardIcon, MicIcon, TargetIcon } from '../../components/Icons';
+import { Sheet } from '../../components/Sheet';
+import { StatusLine } from '../../components/ui';
+import { useMic } from '../../hooks/useMic';
+import '../../styles/practice.css';
+import { Chat } from './Chat';
+import { CoachCard } from './CoachCard';
+import { Sidebar } from './Sidebar';
+import { useInterview } from './useInterview';
 
 export function PracticePage() {
   const [params, setParams] = useSearchParams();
-  const { state, actions } = useInterview(params.get("unit"));
+  const { state, actions } = useInterview(params.get('unit'));
   const { unit, progress, coach, shadow, retell } = state;
   const [typing, setTyping] = useState(false); // phones: the text box is hidden until asked for
   const [goals, setGoals] = useState(false); // phones: goal and phrases open in a bottom sheet
   const input = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    document.title = "Phòng tập nói";
+    document.title = 'Phòng tập nói';
   }, []);
 
   const mic = useMic({
     onStart: actions.stopAudio,
     onRecorded: actions.sendRecording,
-    onTooShort: () => actions.setStatus({ text: "Ghi âm quá ngắn. Hãy nói hết câu rồi mới bấm dừng.", state: "warn" }),
-    onError: (msg) => actions.setStatus({ text: `Không mở được micro: ${msg}`, state: "error" }),
+    onTooShort: () => actions.setStatus({ text: 'Ghi âm quá ngắn. Hãy nói hết câu rồi mới bấm dừng.', state: 'warn' }),
+    onError: (msg) => actions.setStatus({ text: `Không mở được micro: ${msg}`, state: 'error' }),
   });
 
   useEffect(() => {
-    if (mic.recording) actions.setStatus({ text: "Đang ghi âm… bấm lần nữa để gửi", state: "recording" });
+    if (mic.recording) actions.setStatus({ text: 'Đang ghi âm… bấm lần nữa để gửi', state: 'recording' });
   }, [mic.recording]); // only react to the recording flag; actions is a new object every render
 
   useEffect(() => {
@@ -40,9 +40,9 @@ export function PracticePage() {
 
   const onTyped = (e: KeyboardEvent<HTMLInputElement>) => {
     const text = e.currentTarget.value.trim();
-    if (e.key !== "Enter" || !text) return;
+    if (e.key !== 'Enter' || !text) return;
     actions.sendText(text);
-    e.currentTarget.value = "";
+    e.currentTarget.value = '';
   };
 
   const done = progress ? (progress.done ? progress.n : progress.q - 1) : 0;
@@ -74,11 +74,11 @@ export function PracticePage() {
   const target = !coach
     ? null
     : shadow.waiting
-      ? { label: "Đọc lại câu mẫu", text: coach.text, cancel: cancelShadow }
+      ? { label: 'Đọc lại câu mẫu', text: coach.text, cancel: cancelShadow }
       : retell.waiting
         ? {
-            label: "Trả lời lại, thêm các ý",
-            text: (retell.result?.steps ?? coach.steps).map((st) => st.say).join("  ·  "),
+            label: 'Trả lời lại, thêm các ý',
+            text: (retell.result?.steps ?? coach.steps).map((st) => st.say).join('  ·  '),
             cancel: cancelRetell,
           }
         : null;
@@ -104,7 +104,7 @@ export function PracticePage() {
             <optgroup key={t.id} label={t.locked ? `${t.title} (chưa mở)` : t.title}>
               {t.units.map((u) => (
                 <option key={u.id} value={u.id}>
-                  {u.done ? "✓ " : ""}
+                  {u.done ? '✓ ' : ''}
                   {u.title}
                 </option>
               ))}
@@ -117,7 +117,7 @@ export function PracticePage() {
             Bài giảng
           </Link>
         )}
-        <div className={`progress${progress?.done ? " done" : ""}`}>
+        <div className={`progress${progress?.done ? ' done' : ''}`}>
           <span className="progress-text" aria-live="polite">
             {progress &&
               (progress.done ? `Hoàn thành ${progress.n}/${progress.n}` : `Câu hỏi ${progress.q}/${progress.n}`)}
@@ -126,7 +126,7 @@ export function PracticePage() {
             <span style={{ width: progress ? `${(done / progress.n) * 100}%` : 0 }} />
           </div>
           <button
-            className={`btn btn-sm goals-btn${phrases && state.used.length === phrases ? " all" : ""}`}
+            className={`btn btn-sm goals-btn${phrases && state.used.length === phrases ? ' all' : ''}`}
             onClick={() => setGoals(true)}
             aria-haspopup="dialog"
           >
@@ -156,9 +156,9 @@ export function PracticePage() {
           )}
           <Chat
             items={state.items}
-            partner={unit?.partner ?? "Người phỏng vấn"}
+            partner={unit?.partner ?? 'Người phỏng vấn'}
             onUndo={state.canUndo ? actions.undo : undefined}
-            tailKey={coach ? `${coach.text}|${!!shadow.result}|${!!retell.result}` : ""}
+            tailKey={coach ? `${coach.text}|${!!shadow.result}|${!!retell.result}` : ''}
             tail={
               coach && (
                 <CoachCard
@@ -170,7 +170,7 @@ export function PracticePage() {
                   retell={retell}
                   onRetell={beginRetell}
                   onCancelRetell={cancelRetell}
-                  mic={{ recording: mic.recording, busy: state.status.state === "busy", toggle: mic.toggle }}
+                  mic={{ recording: mic.recording, busy: state.status.state === 'busy', toggle: mic.toggle }}
                 />
               )
             }
@@ -188,7 +188,7 @@ export function PracticePage() {
                 </button>
               </div>
             )}
-            <div className={`composer card${typing ? " typing" : ""}`}>
+            <div className={`composer card${typing ? ' typing' : ''}`}>
               <button
                 className="icon-btn kbd-btn"
                 aria-pressed={typing}
@@ -198,8 +198,8 @@ export function PracticePage() {
                 <KeyboardIcon />
               </button>
               <button
-                className={`mic${mic.recording ? " rec" : ""}`}
-                aria-label={mic.recording ? "Đang ghi âm, bấm để gửi" : "Bấm để nói"}
+                className={`mic${mic.recording ? ' rec' : ''}`}
+                aria-label={mic.recording ? 'Đang ghi âm, bấm để gửi' : 'Bấm để nói'}
                 {...mic.buttonProps}
               >
                 <MicIcon />
@@ -224,7 +224,7 @@ export function PracticePage() {
         </main>
       </div>
 
-      <Sheet open={goals} onClose={() => setGoals(false)} title={unit?.title ?? "Bài tập"}>
+      <Sheet open={goals} onClose={() => setGoals(false)} title={unit?.title ?? 'Bài tập'}>
         {sidebar}
       </Sheet>
     </div>

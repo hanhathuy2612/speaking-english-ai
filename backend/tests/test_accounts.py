@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
 from app.core import config
-from app.services import accounts, history, tokens
+from app.services import accounts, tokens
 
 
 @pytest.fixture

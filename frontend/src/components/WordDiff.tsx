@@ -1,4 +1,4 @@
-import type { CompareItem } from "../api/types";
+import type { CompareItem } from '../api/types';
 
 /**
  * A reference sentence word by word against what was heard (backend utils/compare.py):
@@ -9,24 +9,24 @@ export function WordDiff({ items }: { items: (CompareItem & { focus?: boolean })
   return (
     <p className="word-diff" lang="en">
       {items.map((it, i) =>
-        it.kind === "extra" ? (
+        it.kind === 'extra' ? (
           <span key={i} className="tok extra" title="Bạn nói thêm">
             + {it.text}
           </span>
         ) : (
           <span
             key={i}
-            className={`tok ${it.status}${it.focus ? " focus" : ""}`}
+            className={`tok ${it.status}${it.focus ? ' focus' : ''}`}
             title={
-              it.status === "wrong"
+              it.status === 'wrong'
                 ? `Máy nghe thành: ${it.heard}`
-                : it.status === "miss"
-                  ? "Máy không nghe thấy từ này"
+                : it.status === 'miss'
+                  ? 'Máy không nghe thấy từ này'
                   : undefined
             }
           >
             <span className="tok-text">{it.text}</span>
-            {it.status === "wrong" && <span className="tok-heard">{it.heard}</span>}
+            {it.status === 'wrong' && <span className="tok-heard">{it.heard}</span>}
           </span>
         ),
       )}

@@ -4,7 +4,7 @@
  * The access token lives 15 minutes, the refresh token 30 days, both in localStorage. A call made
  * with an expired access token first gets a new one from /api/auth/refresh; when that fails too the
  * login is gone, the tokens are forgotten and the app goes back to the login page. */
-import type { User } from "./types";
+import type { User } from './types';
 
 export class ApiError extends Error {
   constructor(
@@ -18,13 +18,13 @@ export class ApiError extends Error {
 }
 
 /** Fired when the login is gone (refresh refused, or the WebSocket closed with 4401). */
-export const AUTH_EXPIRED = "auth:expired";
+export const AUTH_EXPIRED = 'auth:expired';
 
 /** What logging in answers: /api/auth/login, /verify, /reset, /refresh, /password. */
 export type LoginAnswer = { user: User; access_token: string; refresh_token: string; expires_in: number };
 
-const ACCESS = "auth.access";
-const REFRESH = "auth.refresh";
+const ACCESS = 'auth.access';
+const REFRESH = 'auth.refresh';
 // Calls that log in or work logged out: no token sent, and a 401 there is an answer (wrong password).
 const LOGGED_OUT = /^\/api\/auth\/(login|refresh|signup|resend|verify|forgot|reset)$/;
 
@@ -72,7 +72,7 @@ export function hasLogin(): boolean {
 /** Seconds since 1970 when a JWT expires (read without checking the signature: the server does that). */
 function expiry(token: string): number {
   try {
-    return JSON.parse(atob(token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).exp ?? 0;
+    return JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).exp ?? 0;
   } catch {
     return 0;
   }
@@ -85,13 +85,13 @@ async function refresh(): Promise<string | null> {
   if (!token) return null;
   let r: Response;
   try {
-    r = await fetch("/api/auth/refresh", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
+    r = await fetch('/api/auth/refresh', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ refresh_token: token }),
     });
   } catch {
-    throw new ApiError(0, "Không kết nối được máy chủ.");
+    throw new ApiError(0, 'Không kết nối được máy chủ.');
   }
   if (!r.ok) return null;
   saveLogin(await r.json());
@@ -110,11 +110,11 @@ export async function accessToken(force = false): Promise<string | null> {
 function expired(): ApiError {
   forgetLogin();
   window.dispatchEvent(new Event(AUTH_EXPIRED));
-  return new ApiError(401, "Phiên đăng nhập đã hết. Hãy đăng nhập lại.");
+  return new ApiError(401, 'Phiên đăng nhập đã hết. Hãy đăng nhập lại.');
 }
 
 async function call(url: string, init: RequestInit): Promise<Response> {
-  const open = LOGGED_OUT.test(url.split("?")[0]);
+  const open = LOGGED_OUT.test(url.split('?')[0]);
   const attempt = async (token: string | null) => {
     try {
       return await fetch(url, {
@@ -125,7 +125,7 @@ async function call(url: string, init: RequestInit): Promise<Response> {
         },
       });
     } catch {
-      throw new ApiError(0, "Không kết nối được máy chủ.");
+      throw new ApiError(0, 'Không kết nối được máy chủ.');
     }
   };
   if (open) return attempt(null);
@@ -143,12 +143,12 @@ async function call(url: string, init: RequestInit): Promise<Response> {
 /** FastAPI errors: {"detail": "text"} or {"detail": {"code", "msg", "errors"?}} (validation errors are a list). */
 function errorOf(status: number, body: unknown): ApiError {
   const detail = (body as { detail?: unknown } | null)?.detail;
-  if (typeof detail === "string") return new ApiError(status, detail);
-  if (detail && typeof detail === "object" && "msg" in detail) {
+  if (typeof detail === 'string') return new ApiError(status, detail);
+  if (detail && typeof detail === 'object' && 'msg' in detail) {
     const d = detail as { msg: string; code?: string; errors?: string[] };
     return new ApiError(status, d.msg, d.code, d.errors);
   }
-  return new ApiError(status, status === 422 ? "Dữ liệu chưa hợp lệ." : `Lỗi máy chủ (${status}).`);
+  return new ApiError(status, status === 422 ? 'Dữ liệu chưa hợp lệ.' : `Lỗi máy chủ (${status}).`);
 }
 
 async function send<T>(url: string, init: RequestInit): Promise<T> {
@@ -162,15 +162,15 @@ async function send<T>(url: string, init: RequestInit): Promise<T> {
 export function api<T = unknown>(url: string, init?: { method?: string; body?: unknown }): Promise<T> {
   const hasBody = init?.body !== undefined;
   return send<T>(url, {
-    method: init?.method ?? (hasBody ? "POST" : "GET"),
-    headers: hasBody ? { "Content-Type": "application/json" } : undefined,
+    method: init?.method ?? (hasBody ? 'POST' : 'GET'),
+    headers: hasBody ? { 'Content-Type': 'application/json' } : undefined,
     body: hasBody ? JSON.stringify(init!.body) : undefined,
   });
 }
 
 /** POST raw audio (a recording) and read the JSON answer. */
 export function postAudio<T = unknown>(url: string, blob: Blob): Promise<T> {
-  return send<T>(url, { method: "POST", body: blob });
+  return send<T>(url, { method: 'POST', body: blob });
 }
 
 // <audio src> cannot send a header, so API audio is downloaded with the token and played as an object
@@ -180,10 +180,10 @@ const ready = new Map<string, string>();
 
 /** Object URL of an audio file behind the login (/api/...); other URLs (blob:) are returned as is. */
 export function authedAudio(url: string): Promise<string> {
-  if (!url.startsWith("/api/")) return Promise.resolve(url);
+  if (!url.startsWith('/api/')) return Promise.resolve(url);
   let p = audio.get(url);
   if (!p) {
-    p = call(url, { method: "GET" }).then(async (r) => {
+    p = call(url, { method: 'GET' }).then(async (r) => {
       if (!r.ok) throw errorOf(r.status, null);
       const src = URL.createObjectURL(await r.blob());
       ready.set(url, src);
@@ -197,7 +197,7 @@ export function authedAudio(url: string): Promise<string> {
 
 /** The object URL when `url` is already downloaded, so a tap can start playing without waiting. */
 export function readyAudio(url: string): string | undefined {
-  return url.startsWith("/api/") ? ready.get(url) : url;
+  return url.startsWith('/api/') ? ready.get(url) : url;
 }
 
 /** Play API audio in `a`: at once when already downloaded (still inside the tap), otherwise after the

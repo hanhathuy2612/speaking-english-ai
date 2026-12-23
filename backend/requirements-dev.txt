@@ -1,2 +1,3 @@
 -r requirements.txt
 pytest>=8
+ruff==0.17.8  # pinned: CI (.github/workflows/ci.yml) installs this exact version

@@ -125,9 +125,9 @@ def _summarize(
     used: set[int] = set()
     for t in answered:
         used |= set(json.loads(t["used_phrases"]))
-    avg = lambda k: (
+    avg = lambda k: (  # noqa: E731
         round(sum(t[k] for t in timed) / len(timed)) if timed else None
-    )  # noqa: E731
+    )
     return {
         "id": session["id"],
         "unit_id": session["unit_id"],

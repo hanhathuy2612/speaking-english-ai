@@ -1,14 +1,14 @@
-import { useState } from "react";
-import { api, postAudio } from "../../api/http";
-import type { CheckReport, CheckReviewData, RetryResult } from "../../api/types";
-import { Recorder } from "../../components/Recorder";
-import { ReplayButton } from "../../components/ReplayButton";
-import type { Status } from "../../components/ui";
-import { useRecordings } from "../../hooks/useRecordings";
-import { fmtClock } from "../../lib/check";
-import { splitUnsure } from "../../lib/talks";
-import type { WithAudio } from "../../lib/replay";
-import { CompareRows, StuckList, useTalkRecorder } from "../talk/TalkParts";
+import { useState } from 'react';
+import { api, postAudio } from '../../api/http';
+import type { CheckReport, CheckReviewData, RetryResult } from '../../api/types';
+import { Recorder } from '../../components/Recorder';
+import { ReplayButton } from '../../components/ReplayButton';
+import type { Status } from '../../components/ui';
+import { useRecordings } from '../../hooks/useRecordings';
+import { fmtClock } from '../../lib/check';
+import { splitUnsure } from '../../lib/talks';
+import type { WithAudio } from '../../lib/replay';
+import { CompareRows, StuckList, useTalkRecorder } from '../talk/TalkParts';
 
 /**
  * Learning from a check after it was scored (docs/features/talk-lessons.md): an AI review of your own
@@ -18,11 +18,11 @@ import { CompareRows, StuckList, useTalkRecorder } from "../talk/TalkParts";
 export function CheckLearn({ report }: { report: CheckReport }) {
   const [review, setReview] = useState<CheckReviewData | null>(null);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState('');
 
   const ask = async () => {
     setLoading(true);
-    setError("");
+    setError('');
     try {
       setReview(await api<CheckReviewData>(`/api/check/${report.id}/review`, { body: {} }));
     } catch (e) {
@@ -44,7 +44,7 @@ export function CheckLearn({ report }: { report: CheckReport }) {
         {error && <p className="form-error">{error}</p>}
         <div>
           <button className="btn btn-primary" disabled={loading} onClick={() => void ask()}>
-            {loading ? "AI đang soạn… (khoảng nửa phút)" : "Học từ bài nói này"}
+            {loading ? 'AI đang soạn… (khoảng nửa phút)' : 'Học từ bài nói này'}
           </button>
         </div>
       </section>
@@ -73,7 +73,7 @@ export function CheckLearn({ report }: { report: CheckReport }) {
         )}
         {review.added_facts.length > 0 && (
           <p className="check-warn">
-            AI có thêm chi tiết bạn không nói ({review.added_facts.join(", ")}). Khi nói lại, hãy dùng chi tiết thật của
+            AI có thêm chi tiết bạn không nói ({review.added_facts.join(', ')}). Khi nói lại, hãy dùng chi tiết thật của
             bạn.
           </p>
         )}
@@ -90,14 +90,14 @@ export function CheckLearn({ report }: { report: CheckReport }) {
   );
 }
 
-function Phrases({ checkId, phrases }: { checkId: number; phrases: CheckReviewData["phrases"] }) {
+function Phrases({ checkId, phrases }: { checkId: number; phrases: CheckReviewData['phrases'] }) {
   const [picked, setPicked] = useState<string[]>(phrases.map((p) => p.say));
-  const [done, setDone] = useState("");
+  const [done, setDone] = useState('');
   const add = async () => {
     try {
       const r = await api<{ added: number }>(`/api/check/${checkId}/cards`, { body: { phrases: picked } });
       setDone(
-        r.added ? `Đã thêm ${r.added} thẻ. Ôn ở trang Ôn tập, theo lịch 1, 3, 7… ngày.` : "Các cụm này đã có thẻ rồi.",
+        r.added ? `Đã thêm ${r.added} thẻ. Ôn ở trang Ôn tập, theo lịch 1, 3, 7… ngày.` : 'Các cụm này đã có thẻ rồi.',
       );
     } catch (e) {
       setDone(e instanceof Error ? e.message : String(e));
@@ -139,18 +139,18 @@ function Phrases({ checkId, phrases }: { checkId: number; phrases: CheckReviewDa
 function Retry({ report }: { report: CheckReport }) {
   const [result, setResult] = useState<WithAudio<RetryResult> | null>(null);
   const [scoring, setScoring] = useState(false);
-  const [status, setStatus] = useState<Status>({ text: "", state: "" });
+  const [status, setStatus] = useState<Status>({ text: '', state: '' });
   const keepRecording = useRecordings();
 
   const submit = async (blob: Blob) => {
     setScoring(true);
-    setStatus({ text: "Đang nhận dạng và đo…", state: "busy" });
+    setStatus({ text: 'Đang nhận dạng và đo…', state: 'busy' });
     try {
       const r = await postAudio<RetryResult>(`/api/check/${report.id}/retry`, blob);
       setResult({ ...r, audio: keepRecording(blob) });
-      setStatus({ text: "", state: "" });
+      setStatus({ text: '', state: '' });
     } catch (e) {
-      setStatus({ text: `Không chấm được: ${e instanceof Error ? e.message : e}`, state: "error" });
+      setStatus({ text: `Không chấm được: ${e instanceof Error ? e.message : e}`, state: 'error' });
     } finally {
       setScoring(false);
     }
@@ -172,7 +172,7 @@ function Retry({ report }: { report: CheckReport }) {
         elapsed={elapsed}
         goal={120}
         goalLabel={`mục tiêu ${fmtClock(120)}`}
-        status={status.text ? status : { text: "Bấm nút micro để bắt đầu, bấm lần nữa khi nói xong.", state: "" }}
+        status={status.text ? status : { text: 'Bấm nút micro để bắt đầu, bấm lần nữa khi nói xong.', state: '' }}
         onToggle={() => {
           if (!mic.recording) setResult(null);
           mic.toggle();

@@ -1,9 +1,9 @@
-import type { AnswerStep, RetellResult as RetellData, ShadowResult as ShadowData } from "../../api/types";
-import { BulbIcon, CheckIcon, MicIcon, PlayIcon, StopIcon } from "../../components/Icons";
-import { ReplayButton } from "../../components/ReplayButton";
-import { Chip } from "../../components/ui";
-import { WordDiff } from "../../components/WordDiff";
-import type { WithAudio } from "../../lib/replay";
+import type { AnswerStep, RetellResult as RetellData, ShadowResult as ShadowData } from '../../api/types';
+import { BulbIcon, CheckIcon, MicIcon, PlayIcon, StopIcon } from '../../components/Icons';
+import { ReplayButton } from '../../components/ReplayButton';
+import { Chip } from '../../components/ui';
+import { WordDiff } from '../../components/WordDiff';
+import type { WithAudio } from '../../lib/replay';
 
 type Result = WithAudio<ShadowData>;
 type Retell = WithAudio<RetellData>;
@@ -21,20 +21,20 @@ function ShadowResult({ r }: { r: Result }) {
       <p className="shadow-heard">Máy nghe được: {r.heard}</p>
       <div className="meta">
         <ReplayButton src={r.audio} />
-        <Chip tone={pct >= 90 ? "success" : "warning"}>
+        <Chip tone={pct >= 90 ? 'success' : 'warning'}>
           {correct === total ? `Đúng hết ${total}/${total} từ` : `Đúng ${correct}/${total} từ (${pct}%)`}
         </Chip>
         {r.speech.wpm_speaking != null ? (
-          <Chip tone={faster ? "success" : ""}>
+          <Chip tone={faster ? 'success' : ''}>
             Khi nói {r.speech.wpm_speaking} từ/phút
-            {o?.wpm_speaking != null ? ` · lần đầu ${o.wpm_speaking}` : ""}
+            {o?.wpm_speaking != null ? ` · lần đầu ${o.wpm_speaking}` : ''}
           </Chip>
         ) : (
           <Chip>Câu ngắn, chưa tính tốc độ</Chip>
         )}
-        <Chip tone={fewer ? "success" : ""}>
+        <Chip tone={fewer ? 'success' : ''}>
           {r.speech.long_pauses} lần ngắt dài
-          {o ? ` · lần đầu ${o.long_pauses}` : ""}
+          {o ? ` · lần đầu ${o.long_pauses}` : ''}
         </Chip>
       </div>
       <p className="shadow-legend">
@@ -49,7 +49,7 @@ function Steps({ steps }: { steps: AnswerStep[] }) {
   return (
     <ol className="step-list">
       {steps.map((st) => (
-        <li key={st.say} className={st.done ? "done" : undefined}>
+        <li key={st.say} className={st.done ? 'done' : undefined}>
           <span className="step-mark" aria-hidden>
             {st.done && <CheckIcon size={10} />}
           </span>
@@ -73,21 +73,21 @@ function RetellResult({ r }: { r: Retell }) {
       <p className="retell-heard">{r.heard}</p>
       <div className="meta">
         <ReplayButton src={r.audio} />
-        <Chip tone={longer ? "success" : "warning"}>
+        <Chip tone={longer ? 'success' : 'warning'}>
           {r.speech.words} từ · lần đầu {r.original_words}
         </Chip>
-        <Chip tone={done === r.steps.length ? "success" : done ? "" : "warning"}>
+        <Chip tone={done === r.steps.length ? 'success' : done ? '' : 'warning'}>
           Đủ {done}/{r.steps.length} ý
         </Chip>
         {r.speech.wpm_speaking != null && (
           <Chip>
             Khi nói {r.speech.wpm_speaking} từ/phút
-            {o?.wpm_speaking != null ? ` · lần đầu ${o.wpm_speaking}` : ""}
+            {o?.wpm_speaking != null ? ` · lần đầu ${o.wpm_speaking}` : ''}
           </Chip>
         )}
-        <Chip tone={fewer ? "success" : ""}>
+        <Chip tone={fewer ? 'success' : ''}>
           {r.speech.long_pauses} lần ngắt dài
-          {o ? ` · lần đầu ${o.long_pauses}` : ""}
+          {o ? ` · lần đầu ${o.long_pauses}` : ''}
         </Chip>
       </div>
     </div>
@@ -122,16 +122,16 @@ function SayButton({
     );
   if (waiting && mic.busy)
     return (
-      <button className={`btn btn-sm${primary ? " btn-primary" : ""}`} disabled>
+      <button className={`btn btn-sm${primary ? ' btn-primary' : ''}`} disabled>
         <MicIcon size={14} />
         Đang chấm…
       </button>
     );
   // Not waiting, or waiting without a recording (microphone opening, a too-short take): tap to record.
   return (
-    <button className={`btn btn-sm${primary ? " btn-primary" : ""}`} onClick={onBegin}>
+    <button className={`btn btn-sm${primary ? ' btn-primary' : ''}`} onClick={onBegin}>
       <MicIcon size={14} />
-      {waiting ? "Bấm để nói" : label}
+      {waiting ? 'Bấm để nói' : label}
     </button>
   );
 }
@@ -158,20 +158,20 @@ export function CoachCard({
   mic: Mic;
 }) {
   const cls = [
-    "card",
-    "coach",
-    shadow.waiting && "shadowing",
-    retell.waiting && "retelling",
-    shadow.result && "has-result",
+    'card',
+    'coach',
+    shadow.waiting && 'shadowing',
+    retell.waiting && 'retelling',
+    shadow.result && 'has-result',
   ].filter(Boolean);
   const steps = retell.result?.steps ?? coach.steps;
   return (
-    <section className={cls.join(" ")}>
+    <section className={cls.join(' ')}>
       <div className="coach-head">
         <span className="coach-icon" aria-hidden>
           <BulbIcon />
         </span>
-        <span className="coach-label">{coach.retry ? "Câu mẫu để bạn nói theo" : "Cách nói tự nhiên hơn"}</span>
+        <span className="coach-label">{coach.retry ? 'Câu mẫu để bạn nói theo' : 'Cách nói tự nhiên hơn'}</span>
         {coach.retry && <Chip tone="warning">Chưa đủ ý, hãy trả lời lại</Chip>}
         {/* Actions share the header row so the card stays short on a wide screen. */}
         <div className="coach-actions">
@@ -182,7 +182,7 @@ export function CoachCard({
           {/* With steps below, "Trả lời lại dài hơn" is the main action. */}
           <SayButton
             waiting={shadow.waiting}
-            label={shadow.result ? "Thử lại" : "Nói lại câu này"}
+            label={shadow.result ? 'Thử lại' : 'Nói lại câu này'}
             primary={!steps.length}
             onBegin={onShadow}
             mic={mic}
@@ -203,7 +203,7 @@ export function CoachCard({
             <div className="coach-actions">
               <SayButton
                 waiting={retell.waiting}
-                label={retell.result ? "Thử lại" : "Trả lời lại dài hơn"}
+                label={retell.result ? 'Thử lại' : 'Trả lời lại dài hơn'}
                 primary
                 onBegin={onRetell}
                 mic={mic}

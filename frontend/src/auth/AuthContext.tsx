@@ -1,6 +1,6 @@
-import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { api, AUTH_EXPIRED, forgetLogin, hasLogin, type LoginAnswer, saveLogin } from "../api/http";
-import type { User } from "../api/types";
+import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { api, AUTH_EXPIRED, forgetLogin, hasLogin, type LoginAnswer, saveLogin } from '../api/http';
+import type { User } from '../api/types';
 
 type Auth = {
   /** undefined while the first /api/auth/me is pending, null when logged out. */
@@ -22,7 +22,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!hasLogin()) setUser(null);
     else
-      api<User>("/api/auth/me")
+      api<User>('/api/auth/me')
         .then(setUser)
         .catch(() => setUser(null));
     const expired = () => setUser(null);
@@ -31,7 +31,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const login = useCallback(async (email: string, password: string) => {
-    const u = saveLogin(await api<LoginAnswer>("/api/auth/login", { body: { email, password } }));
+    const u = saveLogin(await api<LoginAnswer>('/api/auth/login', { body: { email, password } }));
     setUser(u);
     return u;
   }, []);
@@ -49,13 +49,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
 export function useAuth(): Auth {
   const auth = useContext(AuthContext);
-  if (!auth) throw new Error("useAuth outside AuthProvider");
+  if (!auth) throw new Error('useAuth outside AuthProvider');
   return auth;
 }
 
 /** The logged-in user, for pages that are only shown after login. */
 export function useUser(): User {
   const { user } = useAuth();
-  if (!user) throw new Error("useUser without a logged-in user");
+  if (!user) throw new Error('useUser without a logged-in user');
   return user;
 }

@@ -16,7 +16,7 @@
   gap: 6px;
   flex-wrap: wrap;
 }
-.admin-nav [aria-current="page"] {
+.admin-nav [aria-current='page'] {
   background: var(--primary-soft);
   color: var(--primary);
 }
