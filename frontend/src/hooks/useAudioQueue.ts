@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef } from 'react';
 
 type Item<M> = { meta: M; url: string };
 
@@ -34,7 +34,7 @@ export function useAudioQueue<M>(onPlay: (meta: M) => void) {
 
   const enqueue = useCallback(
     (meta: M, data: Blob | ArrayBuffer) => {
-      const url = URL.createObjectURL(new Blob([data], { type: "audio/mpeg" }));
+      const url = URL.createObjectURL(new Blob([data], { type: 'audio/mpeg' }));
       queue.current.push({ meta, url });
       if (!playing.current) playNext();
     },

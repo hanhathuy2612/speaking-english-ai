@@ -1,8 +1,8 @@
-import { type PointerEvent, useEffect, useRef, useState } from "react";
-import type { HistorySession } from "../../api/types";
-import { fmtDate, fmtNum, niceMax } from "../../lib/format";
+import { type PointerEvent, useEffect, useRef, useState } from 'react';
+import type { HistorySession } from '../../api/types';
+import { fmtDate, fmtNum, niceMax } from '../../lib/format';
 
-type Key = "wpm_speaking" | "pauses_per_100_words" | "shadow_accuracy";
+type Key = 'wpm_speaking' | 'pauses_per_100_words' | 'shadow_accuracy';
 const M = { top: 12, right: 44, bottom: 26, left: 36 };
 
 function useWidth<T extends HTMLElement>() {
@@ -51,7 +51,7 @@ export function LineChart({
   const x = (i: number) => M.left + (pts.length === 1 ? iw / 2 : (i / (pts.length - 1)) * iw);
   const y = (v: number) => M.top + ih - (v / maxV) * ih;
   const coords = pts.map((p, i) => [x(i), y(p[field] as number)] as const);
-  const line = coords.map(([cx, cy], i) => `${i ? "L" : "M"}${cx},${cy}`).join(" ");
+  const line = coords.map(([cx, cy], i) => `${i ? 'L' : 'M'}${cx},${cy}`).join(' ');
   const last = coords[coords.length - 1];
 
   // Sparse x labels: first, last and a few in between so they never collide.
@@ -100,7 +100,7 @@ export function LineChart({
             <line className="crosshair" x1={coords[hover.i][0]} x2={coords[hover.i][0]} y1={M.top} y2={M.top + ih} />
           )}
           {coords.map(([cx, cy], i) => (
-            <circle key={pts[i].id} className={`point${hover?.i === i ? " active" : ""}`} cx={cx} cy={cy} r={4} />
+            <circle key={pts[i].id} className={`point${hover?.i === i ? ' active' : ''}`} cx={cx} cy={cy} r={4} />
           ))}
           <text className="end-label" x={last[0] + 10} y={last[1] + 4}>
             {fmtNum(pts[pts.length - 1][field])}

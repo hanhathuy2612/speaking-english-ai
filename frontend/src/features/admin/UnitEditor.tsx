@@ -1,36 +1,36 @@
-import { type ReactNode, useEffect, useState } from "react";
-import { Link, useNavigate, useParams, useSearchParams } from "react-router";
-import { ApiError, api } from "../../api/http";
-import type { ContentList, UnitData } from "../../api/types";
-import { AppBar } from "../../components/AppBar";
-import { moved, shiftPhrase, slugify, splitList } from "../../lib/content";
-import { FormError } from "../auth/AuthLayout";
-import { AdminNav } from "./AdminNav";
-import "../../styles/auth.css";
+import { type ReactNode, useEffect, useState } from 'react';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
+import { ApiError, api } from '../../api/http';
+import type { ContentList, UnitData } from '../../api/types';
+import { AppBar } from '../../components/AppBar';
+import { moved, shiftPhrase, slugify, splitList } from '../../lib/content';
+import { FormError } from '../auth/AuthLayout';
+import { AdminNav } from './AdminNav';
+import '../../styles/auth.css';
 
 /** Form for one unit (docs/features/content-admin.md): every field of the units.json schema, plus an
  * AI draft for a new unit. The server checks the whole unit on save and lists what is wrong. */
 
-type Lesson = NonNullable<UnitData["lesson"]>;
+type Lesson = NonNullable<UnitData['lesson']>;
 
-const blankStep = () => ({ hint: "", say: "" });
-const blankPhrase = (): UnitData["phrases"][number] => ({ say: "", match: [] });
-const blankQuestion = (phrase = 0) => ({ ask: "", simple: "", phrases: [phrase], steps: [blankStep(), blankStep()] });
+const blankStep = () => ({ hint: '', say: '' });
+const blankPhrase = (): UnitData['phrases'][number] => ({ say: '', match: [] });
+const blankQuestion = (phrase = 0) => ({ ask: '', simple: '', phrases: [phrase], steps: [blankStep(), blankStep()] });
 const blankLesson = (phrases: number): Lesson => ({
-  intro: "",
-  intro_vi: "",
-  vocab: [{ word: "", vi: "" }],
-  sentences: Array.from({ length: Math.max(phrases, 1) }, (_, i) => ({ phrase: i, say: "", use: "", use_vi: "" })),
+  intro: '',
+  intro_vi: '',
+  vocab: [{ word: '', vi: '' }],
+  sentences: Array.from({ length: Math.max(phrases, 1) }, (_, i) => ({ phrase: i, say: '', use: '', use_vi: '' })),
 });
 const blankUnit = (topic: string): UnitData => ({
-  id: "",
+  id: '',
   topic,
-  title: "",
-  scenario: "",
-  goal: "",
-  greeting: "",
-  closing: "",
-  vocab: "",
+  title: '',
+  scenario: '',
+  goal: '',
+  greeting: '',
+  closing: '',
+  vocab: '',
   phrases: [blankPhrase()],
   questions: [blankQuestion()],
 });
@@ -88,9 +88,9 @@ function ListInput({
   onChange: (v: string[]) => void;
   hint?: string;
 }) {
-  const [text, setText] = useState(value.join(", "));
+  const [text, setText] = useState(value.join(', '));
   useEffect(() => {
-    if (splitList(text).join("\n") !== value.join("\n")) setText(value.join(", "));
+    if (splitList(text).join('\n') !== value.join('\n')) setText(value.join(', '));
   }, [value]); // only outside changes (an AI draft) reset the text, not typing
   return (
     <Text
@@ -183,16 +183,16 @@ function Section({ title, hint, children }: { title: string; hint?: string; chil
 type Draft = { unit: UnitData; errors: string[]; notes: string[] };
 
 function DraftPanel({ topic, onDraft }: { topic: string; onDraft: (d: Draft) => void }) {
-  const [brief, setBrief] = useState("");
+  const [brief, setBrief] = useState('');
   const [lesson, setLesson] = useState(true);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState('');
 
   const run = async () => {
     setBusy(true);
-    setError("");
+    setError('');
     try {
-      onDraft(await api<Draft>("/api/admin/draft", { body: { topic, brief, lesson } }));
+      onDraft(await api<Draft>('/api/admin/draft', { body: { topic, brief, lesson } }));
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -219,7 +219,7 @@ function DraftPanel({ topic, onDraft }: { topic: string; onDraft: (d: Draft) => 
       <FormError error={error} />
       <div>
         <button type="button" className="btn btn-primary" disabled={busy || brief.trim().length < 3} onClick={run}>
-          {busy ? "AI đang soạn… (1–2 phút)" : "Soạn nháp"}
+          {busy ? 'AI đang soạn… (1–2 phút)' : 'Soạn nháp'}
         </button>
       </div>
     </Section>
@@ -229,21 +229,21 @@ function DraftPanel({ topic, onDraft }: { topic: string; onDraft: (d: Draft) => 
 // ----- The form -----
 
 export function UnitEditor() {
-  const { unitId = "new" } = useParams();
+  const { unitId = 'new' } = useParams();
   const [params] = useSearchParams();
   const navigate = useNavigate();
-  const isNew = unitId === "new";
+  const isNew = unitId === 'new';
   const [list, setList] = useState<ContentList | null>(null);
-  const [unit, setUnit] = useState<UnitData | null>(isNew ? blankUnit(params.get("topic") ?? "") : null);
+  const [unit, setUnit] = useState<UnitData | null>(isNew ? blankUnit(params.get('topic') ?? '') : null);
   const [idTouched, setIdTouched] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState('');
   const [errors, setErrors] = useState<string[]>([]);
-  const [saved, setSaved] = useState("");
+  const [saved, setSaved] = useState('');
   const [notes, setNotes] = useState<string[]>([]); // AI draft: valid but worth a look
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    api<ContentList>("/api/admin/content")
+    api<ContentList>('/api/admin/content')
       .then(setList)
       .catch((e) => setError(e.message));
     if (!isNew)
@@ -263,7 +263,7 @@ export function UnitEditor() {
     );
 
   const set = (patch: Partial<UnitData>) => setUnit({ ...unit, ...patch });
-  const phraseLabel = (i: number) => `${i + 1}. ${unit.phrases[i]?.say || "(chưa có)"}`;
+  const phraseLabel = (i: number) => `${i + 1}. ${unit.phrases[i]?.say || '(chưa có)'}`;
 
   const removePhrase = (removed: number) =>
     set({
@@ -280,16 +280,16 @@ export function UnitEditor() {
 
   const save = async () => {
     setBusy(true);
-    setError("");
+    setError('');
     setErrors([]);
-    setSaved("");
+    setSaved('');
     // Optional fields left empty are dropped rather than stored as "".
     const clean: UnitData = { ...unit };
-    for (const k of ["role", "partner", "vocab"] as const) if (!clean[k]?.trim()) delete clean[k];
+    for (const k of ['role', 'partner', 'vocab'] as const) if (!clean[k]?.trim()) delete clean[k];
     if (clean.followups === undefined || Number.isNaN(clean.followups)) delete clean.followups;
     try {
-      await api(`/api/admin/units/${clean.id}`, { method: "PUT", body: clean });
-      setSaved("Đã lưu. Người học thấy bài mới từ buổi tập sau.");
+      await api(`/api/admin/units/${clean.id}`, { method: 'PUT', body: clean });
+      setSaved('Đã lưu. Người học thấy bài mới từ buổi tập sau.');
       if (isNew) navigate(`/admin/units/${clean.id}`, { replace: true });
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -303,7 +303,7 @@ export function UnitEditor() {
     <>
       <AppBar />
       <main className="admin unit-editor">
-        <h1>{isNew ? "Thêm bài" : `Sửa bài: ${unit.title}`}</h1>
+        <h1>{isNew ? 'Thêm bài' : `Sửa bài: ${unit.title}`}</h1>
         <AdminNav />
         <Link to="/admin/content">← Danh sách bài</Link>
 
@@ -314,9 +314,9 @@ export function UnitEditor() {
               setUnit(d.unit);
               setIdTouched(true);
               setErrors(d.errors);
-              setError(d.errors.length ? "Bản nháp còn vài chỗ cần sửa:" : "");
+              setError(d.errors.length ? 'Bản nháp còn vài chỗ cần sửa:' : '');
               setNotes(d.notes);
-              setSaved("Đã có bản nháp. Đọc lại, sửa rồi bấm Lưu.");
+              setSaved('Đã có bản nháp. Đọc lại, sửa rồi bấm Lưu.');
             }}
           />
         )}
@@ -362,8 +362,8 @@ export function UnitEditor() {
               />
               <span className="field-hint">
                 {isNew
-                  ? "Chữ thường, nối bằng dấu -. Không đổi được sau khi lưu."
-                  : "Không đổi được: lịch sử dùng mã này."}
+                  ? 'Chữ thường, nối bằng dấu -. Không đổi được sau khi lưu.'
+                  : 'Không đổi được: lịch sử dùng mã này.'}
               </span>
             </label>
           </div>
@@ -391,13 +391,13 @@ export function UnitEditor() {
           <div className="admin-grid">
             <Text
               label="AI đóng vai (role)"
-              value={unit.role ?? ""}
+              value={unit.role ?? ''}
               onChange={(role) => set({ role })}
               hint='Ví dụ "a friendly COLLEAGUE having a relaxed coffee chat". Để trống: người phỏng vấn.'
             />
             <Text
               label="Tên vai hiện trên giao diện"
-              value={unit.partner ?? ""}
+              value={unit.partner ?? ''}
               onChange={(partner) => set({ partner })}
               hint='Ví dụ "Đồng nghiệp". Để trống: "Người phỏng vấn".'
             />
@@ -408,15 +408,15 @@ export function UnitEditor() {
                 type="number"
                 min={0}
                 max={3}
-                value={unit.followups ?? ""}
+                value={unit.followups ?? ''}
                 placeholder="Mặc định"
-                onChange={(e) => set({ followups: e.target.value === "" ? undefined : Number(e.target.value) })}
+                onChange={(e) => set({ followups: e.target.value === '' ? undefined : Number(e.target.value) })}
               />
             </label>
           </div>
           <Text
             label="Từ vựng giúp máy nghe đúng (tiếng Anh, cách nhau bằng dấu phẩy)"
-            value={unit.vocab ?? ""}
+            value={unit.vocab ?? ''}
             area
             onChange={(vocab) => set({ vocab })}
           />
@@ -562,7 +562,7 @@ export function UnitEditor() {
           {saved && <p className="form-ok">{saved}</p>}
           <div className="admin-actions start">
             <button className="btn btn-primary" disabled={busy || !unit.id || !unit.topic} onClick={save}>
-              {busy ? "Đang lưu…" : "Lưu bài"}
+              {busy ? 'Đang lưu…' : 'Lưu bài'}
             </button>
             {!isNew && (
               <Link className="btn" to={`/?unit=${unit.id}`}>
@@ -606,7 +606,7 @@ function LessonFields({
         <Items
           items={lesson.vocab}
           onChange={(vocab) => onChange({ ...lesson, vocab })}
-          make={() => ({ word: "", vi: "" })}
+          make={() => ({ word: '', vi: '' })}
           title={(i) => `Từ ${i + 1}`}
           addLabel="Thêm từ"
           render={(w, setW) => (
@@ -622,7 +622,7 @@ function LessonFields({
         <Items
           items={lesson.sentences}
           onChange={(sentences) => onChange({ ...lesson, sentences })}
-          make={() => ({ phrase: 0, say: "", use: "", use_vi: "" })}
+          make={() => ({ phrase: 0, say: '', use: '', use_vi: '' })}
           title={(i) => `Câu ${i + 1}`}
           addLabel="Thêm câu"
           render={(s, setS) => (

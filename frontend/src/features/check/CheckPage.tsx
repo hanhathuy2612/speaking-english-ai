@@ -1,21 +1,21 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { Link } from "react-router";
-import { api, postAudio } from "../../api/http";
-import type { CheckReport, CheckRow, CheckState } from "../../api/types";
-import { AppBar } from "../../components/AppBar";
-import { Lead } from "../../components/Lead";
-import { CheckIcon, XIcon } from "../../components/Icons";
-import { Recorder } from "../../components/Recorder";
-import { Chip, type Status } from "../../components/ui";
-import { ReplayButton } from "../../components/ReplayButton";
-import { useMic } from "../../hooks/useMic";
-import { useRecordings } from "../../hooks/useRecordings";
-import { criterionValue, fmtClock } from "../../lib/check";
-import type { WithAudio } from "../../lib/replay";
-import { fmtDate, fmtNum, latestWithDelta } from "../../lib/format";
-import { StuckList } from "../talk/TalkParts";
-import { CheckLearn } from "./CheckLearn";
-import "../../styles/check.css";
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router';
+import { api, postAudio } from '../../api/http';
+import type { CheckReport, CheckRow, CheckState } from '../../api/types';
+import { AppBar } from '../../components/AppBar';
+import { Lead } from '../../components/Lead';
+import { CheckIcon, XIcon } from '../../components/Icons';
+import { Recorder } from '../../components/Recorder';
+import { Chip, type Status } from '../../components/ui';
+import { ReplayButton } from '../../components/ReplayButton';
+import { useMic } from '../../hooks/useMic';
+import { useRecordings } from '../../hooks/useRecordings';
+import { criterionValue, fmtClock } from '../../lib/check';
+import type { WithAudio } from '../../lib/replay';
+import { fmtDate, fmtNum, latestWithDelta } from '../../lib/format';
+import { StuckList } from '../talk/TalkParts';
+import { CheckLearn } from './CheckLearn';
+import '../../styles/check.css';
 
 const MAX_SECONDS = 150; // stop automatically a little after the 2-minute target
 
@@ -25,7 +25,7 @@ function Result({ r, onNext }: { r: WithAudio<CheckReport>; onNext: () => void }
     <section className="card check-result" aria-live="polite">
       <div className="check-result-head">
         <h2>Kết quả</h2>
-        <Chip tone={all ? "success" : "warning"}>
+        <Chip tone={all ? 'success' : 'warning'}>
           Đạt {r.passed}/{r.criteria.length} tiêu chí
         </Chip>
       </div>
@@ -36,13 +36,13 @@ function Result({ r, onNext }: { r: WithAudio<CheckReport>; onNext: () => void }
       )}
       <ul className="criteria">
         {r.criteria.map((c) => (
-          <li key={c.key} className={c.passed ? "pass" : "fail"}>
+          <li key={c.key} className={c.passed ? 'pass' : 'fail'}>
             <span className="criterion-mark" aria-hidden>
               {c.passed ? <CheckIcon size={12} /> : <XIcon size={12} />}
             </span>
             <span className="criterion-label">
               {c.label}
-              <span className="sr-only">{c.passed ? ": đạt" : ": chưa đạt"}</span>
+              <span className="sr-only">{c.passed ? ': đạt' : ': chưa đạt'}</span>
             </span>
             <span className="criterion-value">{criterionValue(c)}</span>
           </li>
@@ -52,13 +52,13 @@ function Result({ r, onNext }: { r: WithAudio<CheckReport>; onNext: () => void }
       <StuckList points={r.stuck} />
       {r.talk && (
         <p className="check-talk-tip">
-          Đây là dạng đề <strong>{r.talk.title_vi.toLowerCase()}</strong>. Bài giảng{" "}
+          Đây là dạng đề <strong>{r.talk.title_vi.toLowerCase()}</strong>. Bài giảng{' '}
           <Link to={`/talk/${r.talk.id}`}>{r.talk.title_vi}</Link> dạy dàn ý 2 phút và các câu nối ý cho dạng đề này.
         </p>
       )}
       <details className="check-text">
         <summary>Máy nghe được ({r.words} từ)</summary>
-        <p>{r.text || "(không nghe được gì)"}</p>
+        <p>{r.text || '(không nghe được gì)'}</p>
       </details>
       <div className="check-actions">
         <ReplayButton src={r.audio} label="Nghe lại bài nói" />
@@ -71,7 +71,7 @@ function Result({ r, onNext }: { r: WithAudio<CheckReport>; onNext: () => void }
 }
 
 /** Talk lessons: how to speak for two minutes on each kind of question (docs/features/talk-lessons.md). */
-function Talks({ talks }: { talks: CheckState["talks"] }) {
+function Talks({ talks }: { talks: CheckState['talks'] }) {
   return (
     <section className="card talk-lessons">
       <h2>Học cách nói 2 phút</h2>
@@ -86,13 +86,13 @@ function Talks({ talks }: { talks: CheckState["talks"] }) {
               <p className="talk-card-title">{t.title_vi}</p>
               <p className="talk-card-goal">{t.goal}</p>
               <p className="talk-card-meta">
-                {t.finished ? "Đã học bài giảng" : "Chưa học"}
+                {t.finished ? 'Đã học bài giảng' : 'Chưa học'}
                 {t.practiced > 0 && ` · ${t.practiced} lần luyện`}
               </p>
             </div>
             <div className="talk-card-actions">
-              <Link className={`btn btn-sm${t.finished ? "" : " btn-primary"}`} to={`/talk/${t.id}`}>
-                {t.finished ? "Học lại" : "Học"}
+              <Link className={`btn btn-sm${t.finished ? '' : ' btn-primary'}`} to={`/talk/${t.id}`}>
+                {t.finished ? 'Học lại' : 'Học'}
               </Link>
               {t.finished > 0 && (
                 <Link className="btn btn-sm btn-primary" to={`/talk/${t.id}/practice`}>
@@ -112,12 +112,12 @@ function Past({ checks }: { checks: CheckRow[] }) {
   const speed = latestWithDelta(
     checks.map((c) => c.wpm_speaking),
     false,
-    "lần đầu",
+    'lần đầu',
   );
   const pauses = latestWithDelta(
     checks.map((c) => c.hesitations_per_100),
     true,
-    "lần đầu",
+    'lần đầu',
   );
   return (
     <section className="card table-card check-past">
@@ -155,7 +155,7 @@ function Past({ checks }: { checks: CheckRow[] }) {
                 <td className="num">{fmtNum(c.wpm_speaking)}</td>
                 <td className="num">{fmtNum(c.hesitations_per_100)}</td>
                 <td className="num">
-                  <Chip tone={c.passed === c.total ? "success" : ""}>
+                  <Chip tone={c.passed === c.total ? 'success' : ''}>
                     {c.passed}/{c.total}
                   </Chip>
                 </td>
@@ -173,33 +173,33 @@ export function CheckPage() {
   const [result, setResult] = useState<WithAudio<CheckReport> | null>(null);
   const keepRecording = useRecordings();
   const [scoring, setScoring] = useState(false);
-  const [status, setStatus] = useState<Status>({ text: "", state: "" });
+  const [status, setStatus] = useState<Status>({ text: '', state: '' });
   const [elapsed, setElapsed] = useState(0);
   const startedAt = useRef(0);
 
   const load = useCallback(async (exclude?: string) => {
-    const q = exclude ? `?exclude=${encodeURIComponent(exclude)}` : "";
+    const q = exclude ? `?exclude=${encodeURIComponent(exclude)}` : '';
     setData(await api<CheckState>(`/api/check${q}`));
   }, []);
 
   useEffect(() => {
-    document.title = "Kiểm tra nói";
+    document.title = 'Kiểm tra nói';
     void load();
   }, [load]);
 
   const submit = async (blob: Blob) => {
     if (!data) return;
     setScoring(true);
-    setStatus({ text: "Đang nhận dạng và đo…", state: "busy" });
+    setStatus({ text: 'Đang nhận dạng và đo…', state: 'busy' });
     try {
       const report = await postAudio<CheckReport>(`/api/check/${encodeURIComponent(data.prompt.id)}`, blob);
       setResult({ ...report, audio: keepRecording(blob) });
-      setStatus({ text: "", state: "" });
+      setStatus({ text: '', state: '' });
       // Refresh the list of past checks but keep the current prompt on screen.
-      const fresh = await api<CheckState>("/api/check");
+      const fresh = await api<CheckState>('/api/check');
       setData((d) => (d ? { ...d, checks: fresh.checks } : fresh));
     } catch (e) {
-      setStatus({ text: `Không chấm được: ${e instanceof Error ? e.message : e}`, state: "error" });
+      setStatus({ text: `Không chấm được: ${e instanceof Error ? e.message : e}`, state: 'error' });
     } finally {
       setScoring(false);
     }
@@ -211,11 +211,11 @@ export function CheckPage() {
     onRecording: () => {
       startedAt.current = Date.now();
       setElapsed(0);
-      setStatus({ text: "Đang ghi âm… bấm lần nữa khi nói xong", state: "recording" });
+      setStatus({ text: 'Đang ghi âm… bấm lần nữa khi nói xong', state: 'recording' });
     },
     onRecorded: (blob) => void submit(blob),
-    onTooShort: () => setStatus({ text: "Ghi âm quá ngắn, hãy thử lại.", state: "warn" }),
-    onError: (msg) => setStatus({ text: `Không mở được micro: ${msg}`, state: "error" }),
+    onTooShort: () => setStatus({ text: 'Ghi âm quá ngắn, hãy thử lại.', state: 'warn' }),
+    onError: (msg) => setStatus({ text: `Không mở được micro: ${msg}`, state: 'error' }),
   });
 
   useEffect(() => {
@@ -267,7 +267,7 @@ export function CheckPage() {
               elapsed={elapsed}
               goal={target}
               goalLabel={`mục tiêu ${fmtClock(target)}`}
-              status={status.text ? status : { text: "Bấm nút micro để bắt đầu, bấm lần nữa khi nói xong.", state: "" }}
+              status={status.text ? status : { text: 'Bấm nút micro để bắt đầu, bấm lần nữa khi nói xong.', state: '' }}
               onToggle={mic.toggle}
             />
           </section>

@@ -1,5 +1,5 @@
-import type { ReactNode } from "react";
-import { ChevronIcon } from "./Icons";
+import type { ReactNode } from 'react';
+import { ChevronIcon } from './Icons';
 
 /**
  * A page's introduction: one line always shown, the full explanation behind "Chi tiết",

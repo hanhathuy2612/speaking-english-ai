@@ -1,6 +1,6 @@
-import { Navigate, Outlet, useLocation, useSearchParams } from "react-router";
-import { nextPath } from "../features/auth/LoginPage";
-import { useAuth } from "./AuthContext";
+import { Navigate, Outlet, useLocation, useSearchParams } from 'react-router';
+import { nextPath } from '../features/auth/LoginPage';
+import { useAuth } from './AuthContext';
 
 /** Pages behind the login: a logged-out visitor goes to /login and comes back here afterwards. */
 export function RequireAuth() {
@@ -14,7 +14,7 @@ export function RequireAuth() {
  * again on every call (require_admin), this only keeps the menu and the routes in step with it. */
 export function RequireAdmin() {
   const { user } = useAuth();
-  if (user?.role !== "admin") return <Navigate to="/" replace />;
+  if (user?.role !== 'admin') return <Navigate to="/" replace />;
   return <Outlet />;
 }
 

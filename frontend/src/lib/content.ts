@@ -4,20 +4,20 @@
 export function slugify(title: string): string {
   return title
     .toLowerCase()
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "") // accents
-    .replace(/đ/g, "d")
-    .replace(/'/g, "")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '') // accents
+    .replace(/đ/g, 'd')
+    .replace(/'/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
     .slice(0, 40)
-    .replace(/-+$/, "");
+    .replace(/-+$/, '');
 }
 
 /** "a, b ,, c" -> ["a", "b", "c"] (phrase cues, `when` cues). */
 export const splitList = (text: string): string[] =>
   text
-    .split(",")
+    .split(',')
     .map((x) => x.trim())
     .filter(Boolean);
 

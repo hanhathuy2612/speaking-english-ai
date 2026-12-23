@@ -30,7 +30,7 @@
   --shadow-sm: 0 1px 2px rgb(16 24 40 / 6%);
   --shadow: 0 1px 3px rgb(16 24 40 / 8%), 0 4px 12px rgb(16 24 40 / 5%);
   --tabbar-h: 0px; /* height of the bottom tab bar, set on phones (.tabbar) */
-  --font: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --font: 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif;
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -140,7 +140,7 @@ svg {
   display: flex;
   gap: 4px;
 }
-.nav [aria-current="page"] {
+.nav [aria-current='page'] {
   background: var(--primary-soft);
   color: var(--primary);
 }
@@ -192,7 +192,7 @@ svg {
     min-height: 44px;
   }
 }
-.account-link[aria-current="page"] {
+.account-link[aria-current='page'] {
   color: var(--primary);
 }
 .account-name {
@@ -308,7 +308,7 @@ svg {
   border-color: var(--border-strong);
 }
 .icon-btn.on,
-.icon-btn[aria-pressed="true"] {
+.icon-btn[aria-pressed='true'] {
   color: var(--primary);
   border-color: var(--primary);
   background: var(--primary-soft);
@@ -414,7 +414,7 @@ svg {
   justify-content: flex-start;
   min-height: 48px;
 }
-.more-nav [aria-current="page"] {
+.more-nav [aria-current='page'] {
   border-color: var(--primary);
   color: var(--primary);
   background: var(--primary-soft);
@@ -464,7 +464,7 @@ svg {
     text-decoration: none;
     -webkit-tap-highlight-color: transparent;
   }
-  .tab[aria-current="page"],
+  .tab[aria-current='page'],
   .tab.on {
     color: var(--primary);
   }
@@ -521,33 +521,33 @@ svg {
   color: var(--text-3);
 }
 .status::before {
-  content: "";
+  content: '';
   width: 8px;
   height: 8px;
   border-radius: 50%;
   background: var(--text-3);
 }
-.status[data-state="ready"]::before {
+.status[data-state='ready']::before {
   background: var(--success);
 }
-.status[data-state="busy"]::before {
+.status[data-state='busy']::before {
   background: var(--primary);
   animation: blink 1s ease-in-out infinite;
 }
-.status[data-state="recording"]::before {
+.status[data-state='recording']::before {
   background: var(--danger);
   animation: blink 1s ease-in-out infinite;
 }
-.status[data-state="warn"] {
+.status[data-state='warn'] {
   color: var(--warning);
 }
-.status[data-state="warn"]::before {
+.status[data-state='warn']::before {
   background: var(--warning);
 }
-.status[data-state="error"] {
+.status[data-state='error'] {
   color: var(--danger);
 }
-.status[data-state="error"]::before {
+.status[data-state='error']::before {
   background: var(--danger);
 }
 @keyframes blink {
@@ -587,7 +587,7 @@ svg {
   color: #fff;
 }
 .mic.rec::after {
-  content: "";
+  content: '';
   position: absolute;
   inset: -6px;
   border-radius: 50%;

@@ -73,7 +73,7 @@
   font-weight: 550;
 }
 .list li.done::after {
-  content: "✓";
+  content: '✓';
   color: var(--success);
   font-weight: 700;
 }

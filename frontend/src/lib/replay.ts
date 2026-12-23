@@ -9,7 +9,7 @@
  * Web Audio gain that brings the peak near full scale (a 3x cap was tried and was too quiet).
  * Only playback changes: the recording sent for recognition is untouched.
  */
-import { authedAudio, playApi } from "../api/http";
+import { authedAudio, playApi } from '../api/http';
 
 let current: HTMLAudioElement | null = null;
 let ctx: AudioContext | null = null;
@@ -57,7 +57,7 @@ export function playReplay(src: string): HTMLAudioElement {
   } catch {
     // no Web Audio: plain playback at the recorded level
   }
-  void playApi(a, src, () => current === a).catch(() => a.dispatchEvent(new Event("ended")));
+  void playApi(a, src, () => current === a).catch(() => a.dispatchEvent(new Event('ended')));
   return a;
 }
 

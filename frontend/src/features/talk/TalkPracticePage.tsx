@@ -1,31 +1,31 @@
-import { useCallback, useEffect, useState } from "react";
-import { Link, useParams } from "react-router";
-import { api, postAudio } from "../../api/http";
-import type { TalkData, TalkPracticeResult } from "../../api/types";
-import { AppBar } from "../../components/AppBar";
-import { Recorder } from "../../components/Recorder";
-import { ReplayButton } from "../../components/ReplayButton";
-import { Chip, type Status } from "../../components/ui";
-import { useRecordings } from "../../hooks/useRecordings";
-import { fmtClock } from "../../lib/check";
-import { fmtDate, fmtNum } from "../../lib/format";
-import type { WithAudio } from "../../lib/replay";
-import { nextPrompt } from "../../lib/talks";
-import { CompareRows, FrameList, StuckList, useTalkRecorder } from "./TalkParts";
-import "../../styles/check.css";
+import { useCallback, useEffect, useState } from 'react';
+import { Link, useParams } from 'react-router';
+import { api, postAudio } from '../../api/http';
+import type { TalkData, TalkPracticeResult } from '../../api/types';
+import { AppBar } from '../../components/AppBar';
+import { Recorder } from '../../components/Recorder';
+import { ReplayButton } from '../../components/ReplayButton';
+import { Chip, type Status } from '../../components/ui';
+import { useRecordings } from '../../hooks/useRecordings';
+import { fmtClock } from '../../lib/check';
+import { fmtDate, fmtNum } from '../../lib/format';
+import type { WithAudio } from '../../lib/replay';
+import { nextPrompt } from '../../lib/talks';
+import { CompareRows, FrameList, StuckList, useTalkRecorder } from './TalkParts';
+import '../../styles/check.css';
 
 const GOAL = 120;
 
 /** Two-minute practice talks after a talk lesson (docs/features/talk-lessons.md): the talk's own
  * prompts, the frame on screen, measured like a check but stored as practice. */
 export function TalkPracticePage() {
-  const { talkId = "" } = useParams();
+  const { talkId = '' } = useParams();
   const [talk, setTalk] = useState<TalkData | null>(null);
-  const [error, setError] = useState("");
-  const [promptId, setPromptId] = useState("");
+  const [error, setError] = useState('');
+  const [promptId, setPromptId] = useState('');
   const [result, setResult] = useState<WithAudio<TalkPracticeResult> | null>(null);
   const [scoring, setScoring] = useState(false);
-  const [status, setStatus] = useState<Status>({ text: "", state: "" });
+  const [status, setStatus] = useState<Status>({ text: '', state: '' });
   const keepRecording = useRecordings();
 
   const load = useCallback(async () => {
@@ -50,15 +50,15 @@ export function TalkPracticePage() {
 
   const submit = async (blob: Blob) => {
     setScoring(true);
-    setStatus({ text: "Đang nhận dạng và đo…", state: "busy" });
+    setStatus({ text: 'Đang nhận dạng và đo…', state: 'busy' });
     try {
       const url = `/api/talks/${encodeURIComponent(talkId)}/practice/${encodeURIComponent(promptId)}`;
       const res = await postAudio<TalkPracticeResult>(url, blob);
       setResult({ ...res, audio: keepRecording(blob) });
-      setStatus({ text: "", state: "" });
+      setStatus({ text: '', state: '' });
       void load();
     } catch (e) {
-      setStatus({ text: `Không chấm được: ${e instanceof Error ? e.message : e}`, state: "error" });
+      setStatus({ text: `Không chấm được: ${e instanceof Error ? e.message : e}`, state: 'error' });
     } finally {
       setScoring(false);
     }
@@ -124,7 +124,7 @@ export function TalkPracticePage() {
             elapsed={elapsed}
             goal={GOAL}
             goalLabel={`mục tiêu ${fmtClock(GOAL)}`}
-            status={status.text ? status : { text: "Bấm nút micro để bắt đầu, bấm lần nữa khi nói xong.", state: "" }}
+            status={status.text ? status : { text: 'Bấm nút micro để bắt đầu, bấm lần nữa khi nói xong.', state: '' }}
             onToggle={() => {
               if (!mic.recording) setResult(null);
               mic.toggle();
@@ -136,7 +136,7 @@ export function TalkPracticePage() {
           <section className="card check-result" aria-live="polite">
             <div className="check-result-head">
               <h2>Kết quả</h2>
-              <Chip tone={result.steps.every((s) => s.done) ? "success" : ""}>
+              <Chip tone={result.steps.every((s) => s.done) ? 'success' : ''}>
                 Đủ {result.steps.filter((s) => s.done).length}/{result.steps.length} bước dàn ý
               </Chip>
             </div>
@@ -150,7 +150,7 @@ export function TalkPracticePage() {
             <StuckList points={result.stuck} />
             <details className="check-text">
               <summary>Máy nghe được ({result.words} từ)</summary>
-              <p>{result.text || "(không nghe được gì)"}</p>
+              <p>{result.text || '(không nghe được gì)'}</p>
             </details>
             <div className="check-actions">
               <ReplayButton src={result.audio} label="Nghe lại bài nói" />

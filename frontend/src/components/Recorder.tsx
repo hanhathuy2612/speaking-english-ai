@@ -1,6 +1,6 @@
-import { fmtClock } from "../lib/check";
-import { MicIcon, StopIcon } from "./Icons";
-import { type Status, StatusLine } from "./ui";
+import { fmtClock } from '../lib/check';
+import { MicIcon, StopIcon } from './Icons';
+import { type Status, StatusLine } from './ui';
 
 type Props = {
   recording: boolean;
@@ -18,10 +18,10 @@ export function Recorder({ recording, disabled, elapsed, goal, goalLabel, status
   return (
     <div className="recorder">
       <button
-        className={`rec-btn${recording ? " on" : ""}`}
+        className={`rec-btn${recording ? ' on' : ''}`}
         onClick={onToggle}
         disabled={disabled}
-        aria-label={recording ? "Dừng và chấm" : "Bắt đầu nói"}
+        aria-label={recording ? 'Dừng và chấm' : 'Bắt đầu nói'}
       >
         {recording ? <StopIcon /> : <MicIcon />}
       </button>
@@ -30,7 +30,7 @@ export function Recorder({ recording, disabled, elapsed, goal, goalLabel, status
           <span className="clock">{fmtClock(elapsed)}</span>
           <span className="goal">{goalLabel}</span>
         </div>
-        <div className={`recorder-bar${elapsed >= goal ? " reached" : ""}`} aria-hidden>
+        <div className={`recorder-bar${elapsed >= goal ? ' reached' : ''}`} aria-hidden>
           <span style={{ width: `${pct}%` }} />
         </div>
         <StatusLine status={status} />

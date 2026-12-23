@@ -1,32 +1,32 @@
-import { useState } from "react";
-import { useNavigate } from "react-router";
-import { api, type LoginAnswer } from "../../api/http";
-import { useAuth, useUser } from "../../auth/AuthContext";
-import { AppBar } from "../../components/AppBar";
-import { Chip } from "../../components/ui";
-import { fmtDate } from "../../lib/format";
-import { Field, FormError, onSubmit } from "../auth/AuthLayout";
-import "../../styles/auth.css";
+import { useState } from 'react';
+import { useNavigate } from 'react-router';
+import { api, type LoginAnswer } from '../../api/http';
+import { useAuth, useUser } from '../../auth/AuthContext';
+import { AppBar } from '../../components/AppBar';
+import { Chip } from '../../components/ui';
+import { fmtDate } from '../../lib/format';
+import { Field, FormError, onSubmit } from '../auth/AuthLayout';
+import '../../styles/auth.css';
 
 function PasswordForm() {
   const { loggedIn } = useAuth();
-  const [current, setCurrent] = useState("");
-  const [password, setPassword] = useState("");
-  const [again, setAgain] = useState("");
-  const [error, setError] = useState("");
+  const [current, setCurrent] = useState('');
+  const [password, setPassword] = useState('');
+  const [again, setAgain] = useState('');
+  const [error, setError] = useState('');
   const [done, setDone] = useState(false);
 
   const submit = async () => {
-    setError("");
+    setError('');
     setDone(false);
-    if (password !== again) return setError("Hai lần nhập mật khẩu mới không giống nhau.");
+    if (password !== again) return setError('Hai lần nhập mật khẩu mới không giống nhau.');
     try {
       // New tokens: the old refresh token stops working with the old password.
-      loggedIn(await api<LoginAnswer>("/api/auth/password", { body: { current, password } }));
+      loggedIn(await api<LoginAnswer>('/api/auth/password', { body: { current, password } }));
       setDone(true);
-      setCurrent("");
-      setPassword("");
-      setAgain("");
+      setCurrent('');
+      setPassword('');
+      setAgain('');
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     }
@@ -88,8 +88,8 @@ export function AccountPage() {
             <dd>{user.email}</dd>
             <dt>Vai trò</dt>
             <dd>
-              <Chip tone={user.role === "admin" ? "success" : ""}>
-                {user.role === "admin" ? "Quản trị viên" : "Người học"}
+              <Chip tone={user.role === 'admin' ? 'success' : ''}>
+                {user.role === 'admin' ? 'Quản trị viên' : 'Người học'}
               </Chip>
             </dd>
             <dt>Tạo lúc</dt>
@@ -100,7 +100,7 @@ export function AccountPage() {
               className="btn"
               onClick={async () => {
                 await logout();
-                navigate("/login", { replace: true });
+                navigate('/login', { replace: true });
               }}
             >
               Đăng xuất

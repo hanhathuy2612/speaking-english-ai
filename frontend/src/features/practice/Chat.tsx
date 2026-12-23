@@ -1,10 +1,10 @@
-import { type ReactNode, useEffect, useRef, useState } from "react";
-import { Link } from "react-router";
-import type { SessionSummary, Speech } from "../../api/types";
-import { CheckIcon, UndoIcon } from "../../components/Icons";
-import { ReplayButton } from "../../components/ReplayButton";
-import { Chip, type Tone } from "../../components/ui";
-import type { ChatItem } from "./useInterview";
+import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router';
+import type { SessionSummary, Speech } from '../../api/types';
+import { CheckIcon, UndoIcon } from '../../components/Icons';
+import { ReplayButton } from '../../components/ReplayButton';
+import { Chip, type Tone } from '../../components/ui';
+import type { ChatItem } from './useInterview';
 
 /** One short line ("15 từ · 121 từ/phút"); tap it for every number. */
 function SpeechChips({ speech }: { speech: Speech }) {
@@ -14,7 +14,7 @@ function SpeechChips({ speech }: { speech: Speech }) {
   if (speech.wpm_speaking != null) parts.push(`${speech.wpm_speaking} từ/phút`);
   if (speech.long_pauses > 0) parts.push(`${speech.long_pauses} lần ngắt dài`);
   const details: string[] = [];
-  if (speech.wpm == null) details.push("Câu ngắn, chưa tính tốc độ");
+  if (speech.wpm == null) details.push('Câu ngắn, chưa tính tốc độ');
   else {
     details.push(`Khi nói ${speech.wpm_speaking} từ/phút`);
     // Only differs from the speaking rate when there were pauses.
@@ -25,13 +25,13 @@ function SpeechChips({ speech }: { speech: Speech }) {
     <>
       <button
         type="button"
-        className={`chip chip-btn${speech.long_pauses > 2 ? " chip-warning" : ""}`}
+        className={`chip chip-btn${speech.long_pauses > 2 ? ' chip-warning' : ''}`}
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
       >
-        {parts.join(" · ")}
+        {parts.join(' · ')}
       </button>
-      {speech.low_conf.length > 0 && <Chip tone="warning">Máy nghe chưa chắc: {speech.low_conf.join(", ")}</Chip>}
+      {speech.low_conf.length > 0 && <Chip tone="warning">Máy nghe chưa chắc: {speech.low_conf.join(', ')}</Chip>}
       {open && details.map((d) => <Chip key={d}>{d}</Chip>)}
     </>
   );
@@ -42,28 +42,28 @@ function Message({
   partner,
   onUndo,
 }: {
-  item: Extract<ChatItem, { kind: "ai" | "me" }>;
+  item: Extract<ChatItem, { kind: 'ai' | 'me' }>;
   partner: string;
   onUndo?: () => void;
 }) {
-  const me = item.kind === "me";
+  const me = item.kind === 'me';
   return (
-    <div className={`msg ${item.kind}${me && item.unclear ? " unclear" : ""}`}>
+    <div className={`msg ${item.kind}${me && item.unclear ? ' unclear' : ''}`}>
       {!me && (
         <div className="avatar" aria-hidden>
           AI
         </div>
       )}
       <div className="msg-body">
-        <div className="who">{me ? "Bạn" : partner}</div>
+        <div className="who">{me ? 'Bạn' : partner}</div>
         <div className="bubble">{item.text}</div>
         {me && (
           <div className="meta">
             {item.unclear && (
               <Chip tone="warning">
-                {item.unclear === "not_english"
-                  ? "Chưa phải tiếng Anh, AI chưa trả lời"
-                  : "Máy nghe chưa rõ, AI chưa trả lời"}
+                {item.unclear === 'not_english'
+                  ? 'Chưa phải tiếng Anh, AI chưa trả lời'
+                  : 'Máy nghe chưa rõ, AI chưa trả lời'}
               </Chip>
             )}
             <ReplayButton src={item.audio} />
@@ -84,9 +84,9 @@ function Message({
 function SummaryCard({ s }: { s: SessionSummary }) {
   const stats: [string, string][] = [
     [`${s.questions}`, `câu hỏi, trong ${s.turns} lượt`],
-    [`${s.phrases_used.length}/${s.phrases_used.length + s.phrases_missed.length}`, "mẫu câu đã dùng"],
+    [`${s.phrases_used.length}/${s.phrases_used.length + s.phrases_missed.length}`, 'mẫu câu đã dùng'],
   ];
-  if (s.wpm != null) stats.push([`${s.wpm_speaking}`, "từ/phút khi nói"]);
+  if (s.wpm != null) stats.push([`${s.wpm_speaking}`, 'từ/phút khi nói']);
   if (s.spoken_turns) stats.push([`${s.long_pauses}`, `lần ngắt dài / ${s.spoken_turns} lượt nói`]);
   const row = (label: string, items: string[], tone: Tone) =>
     items.length > 0 && (
@@ -104,7 +104,7 @@ function SummaryCard({ s }: { s: SessionSummary }) {
   return (
     <section className="card summary">
       <h2>
-        <span style={{ color: "var(--success)", display: "inline-flex" }}>
+        <span style={{ color: 'var(--success)', display: 'inline-flex' }}>
           <CheckIcon size={18} width={2.5} />
         </span>
         <span>Tổng kết phiên</span>
@@ -117,8 +117,8 @@ function SummaryCard({ s }: { s: SessionSummary }) {
           </div>
         ))}
       </div>
-      {row("Đã dùng", s.phrases_used, "success")}
-      {row("Chưa dùng", s.phrases_missed, "")}
+      {row('Đã dùng', s.phrases_used, 'success')}
+      {row('Chưa dùng', s.phrases_missed, '')}
       <div className="summary-actions">
         {s.session_id != null && (
           <Link className="btn btn-sm btn-primary" to={`/review?session=${s.session_id}`}>
@@ -155,12 +155,12 @@ export function Chat({
     ref.current?.scrollTo({ top: ref.current.scrollHeight });
   }, [items, tailKey]);
   // "Máy nghe sai, nói lại" belongs to the last accepted answer: that is the one undo removes.
-  const lastMe = onUndo ? items.findLast((it) => it.kind === "me" && !it.unclear) : undefined;
+  const lastMe = onUndo ? items.findLast((it) => it.kind === 'me' && !it.unclear) : undefined;
   return (
     <div className="chat" ref={ref}>
       <div className="chat-log" aria-live="polite">
         {items.map((it) =>
-          it.kind === "summary" ? (
+          it.kind === 'summary' ? (
             <SummaryCard key={it.id} s={it.summary} />
           ) : (
             <Message key={it.id} item={it} partner={partner} onUndo={it === lastMe ? onUndo : undefined} />

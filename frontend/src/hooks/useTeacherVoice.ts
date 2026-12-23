@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { authedAudio, playApi } from "../api/http";
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { authedAudio, playApi } from '../api/http';
 
 /**
  * Plays a lesson's teacher lines one after another (GET <base>/audio/<key>, base = /api/lessons/<unit>
@@ -10,7 +10,7 @@ import { authedAudio, playApi } from "../api/http";
  * the element before the download is done, and the next line is fetched while one plays.
  */
 // A WAV file with no samples: playing it inside the first tap unlocks the element on mobile.
-const SILENT = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=";
+const SILENT = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=';
 
 export function useTeacherVoice(base: string) {
   const audio = useRef<HTMLAudioElement | null>(null);
@@ -40,14 +40,14 @@ export function useTeacherVoice(base: string) {
   useEffect(() => {
     const a = new Audio();
     const next = () => a.src !== SILENT && playNext(); // the unlock sound is not a line
-    a.addEventListener("ended", next);
-    a.addEventListener("error", next);
+    a.addEventListener('ended', next);
+    a.addEventListener('error', next);
     audio.current = a;
     unlocked.current = false;
     return () => {
       a.pause();
-      a.removeEventListener("ended", next);
-      a.removeEventListener("error", next);
+      a.removeEventListener('ended', next);
+      a.removeEventListener('error', next);
       audio.current = null;
       queue.current = [];
       busy.current = false;

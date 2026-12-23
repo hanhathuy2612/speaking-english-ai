@@ -1,35 +1,35 @@
-import { useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router";
-import { ApiError } from "../../api/http";
-import { useAuth } from "../../auth/AuthContext";
-import { AuthLayout, Field, FormError, onSubmit } from "./AuthLayout";
+import { useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router';
+import { ApiError } from '../../api/http';
+import { useAuth } from '../../auth/AuthContext';
+import { AuthLayout, Field, FormError, onSubmit } from './AuthLayout';
 
 /** Where to go after login: the page that sent the user here, never another site. */
 export function nextPath(params: URLSearchParams): string {
-  const next = params.get("next") ?? "/";
-  return next.startsWith("/") && !next.startsWith("//") ? next : "/";
+  const next = params.get('next') ?? '/';
+  return next.startsWith('/') && !next.startsWith('//') ? next : '/';
 }
 
 export function LoginPage() {
   const { login } = useAuth();
   const navigate = useNavigate();
   const [params] = useSearchParams();
-  const [email, setEmail] = useState(params.get("email") ?? "");
-  const [password, setPassword] = useState("");
-  const [error, setError] = useState("");
+  const [email, setEmail] = useState(params.get('email') ?? '');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
   const [unverified, setUnverified] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const submit = async () => {
     setBusy(true);
-    setError("");
+    setError('');
     setUnverified(false);
     try {
       await login(email, password);
       navigate(nextPath(params), { replace: true });
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
-      setUnverified(e instanceof ApiError && e.code === "unverified");
+      setUnverified(e instanceof ApiError && e.code === 'unverified');
     } finally {
       setBusy(false);
     }
@@ -57,12 +57,12 @@ export function LoginPage() {
         <FormError error={error} />
         {unverified && (
           <p className="auth-note">
-            Mở email xác nhận đã gửi cho bạn, hoặc{" "}
+            Mở email xác nhận đã gửi cho bạn, hoặc{' '}
             <Link to={`/verify?resend=${encodeURIComponent(email)}`}>gửi lại email xác nhận</Link>.
           </p>
         )}
         <button className="btn btn-primary auth-submit" disabled={busy}>
-          {busy ? "Đang đăng nhập…" : "Đăng nhập"}
+          {busy ? 'Đang đăng nhập…' : 'Đăng nhập'}
         </button>
       </form>
       <div className="auth-links">
