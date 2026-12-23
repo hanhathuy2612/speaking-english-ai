@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from app.services import accounts, db, history
+from app.services import db
 from scripts import migrate_sqlite
 
 

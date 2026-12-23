@@ -9,10 +9,9 @@ import json
 import pytest
 from fastapi.testclient import TestClient
 
-from app.core import config
 from app.interview import drafts
 from app.interview import units as catalog
-from app.services import accounts, content, history, llm
+from app.services import accounts, content, llm
 
 
 @pytest.fixture

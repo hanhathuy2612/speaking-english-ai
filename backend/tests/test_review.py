@@ -4,7 +4,6 @@ from datetime import date
 
 import pytest
 
-from app.core import config
 from app.interview import review
 from app.interview.units import units_by_id
 from app.services import accounts, history
