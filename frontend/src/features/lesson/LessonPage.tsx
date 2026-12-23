@@ -1,11 +1,13 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router';
-import { api, postAudio } from '../../api/http';
+import { api, ApiError, postAudio } from '../../api/http';
 import type { LessonData, LessonLine, LessonReading, TalkData } from '../../api/types';
 import { BackIcon, BookIcon, ChatIcon, CheckIcon, MicIcon, SpeakerIcon, TranslateIcon } from '../../components/Icons';
 import { ReplayButton } from '../../components/ReplayButton';
+import { LoadState } from '../../components/LoadState';
 import { Chip, type Status, StatusLine } from '../../components/ui';
 import { WordDiff } from '../../components/WordDiff';
+import { useLoad } from '../../hooks/useLoad';
 import { useMic } from '../../hooks/useMic';
 import { useRecordings } from '../../hooks/useRecordings';
 import { useTeacherVoice } from '../../hooks/useTeacherVoice';
@@ -66,19 +68,20 @@ export function LessonPage() {
   const keepRecording = useRecordings();
   const chat = useRef<HTMLDivElement>(null);
 
+  const { error, retry } = useLoad(
+    useCallback(async () => {
+      try {
+        setData(await api<LessonData>(mode.base));
+      } catch (e) {
+        if (!(e instanceof ApiError && e.status === 404)) throw e; // no connection is not "no lesson"
+        setMissing(true);
+      }
+    }, [mode.base]),
+  );
+
   useEffect(() => {
-    let live = true;
-    api<LessonData>(mode.base)
-      .then((d) => {
-        if (!live) return;
-        setData(d);
-        document.title = `${d.title} · Bài học`;
-      })
-      .catch(() => live && setMissing(true));
-    return () => {
-      live = false;
-    };
-  }, [mode.base]);
+    if (data) document.title = `${data.title} · Bài học`;
+  }, [data]);
 
   useEffect(() => {
     chat.current?.scrollTo({ top: chat.current.scrollHeight, behavior: 'smooth' });
@@ -166,11 +169,12 @@ export function LessonPage() {
     onTooShort: () => setStatus({ text: 'Ghi âm quá ngắn. Bấm micro, đọc hết câu rồi bấm lần nữa.', state: 'warn' }),
     onError: (msg) => setStatus({ text: `Không mở được micro: ${msg}`, state: 'error' }),
     spaceKey: lecture && wait === 'read',
+    disabled: wait !== 'read',
   });
 
   useEffect(() => {
-    if (mic.recording) setStatus({ text: 'Đang ghi âm… bấm lần nữa để gửi', state: 'recording' });
-  }, [mic.recording]);
+    if (mic.phase === 'recording') setStatus({ text: 'Đang ghi âm… bấm lần nữa để gửi', state: 'recording' });
+  }, [mic.phase]);
 
   if (missing) {
     return (
@@ -189,7 +193,14 @@ export function LessonPage() {
       </div>
     );
   }
-  if (!data) return <div className="lesson-app" aria-busy />;
+  if (!data)
+    return (
+      <div className="lesson-app">
+        <main className="lesson-overview">
+          <LoadState error={error} onRetry={retry} />
+        </main>
+      </div>
+    );
 
   const practice = mode.practice;
   const step = Math.min(sentence.current + 1, data.sentences.length);
@@ -253,7 +264,7 @@ export function LessonPage() {
           </div>
 
           <div className="lesson-dock">
-            <StatusLine status={status} />
+            <StatusLine status={mic.phase === 'opening' ? { text: 'Đang mở micro…', state: 'busy' } : status} />
             {wait === 'ready' && (
               <button className="btn btn-primary btn-lg" onClick={ready}>
                 Sẵn sàng

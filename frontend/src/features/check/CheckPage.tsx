@@ -5,9 +5,11 @@ import type { CheckReport, CheckRow, CheckState } from '../../api/types';
 import { AppBar } from '../../components/AppBar';
 import { Lead } from '../../components/Lead';
 import { CheckIcon, XIcon } from '../../components/Icons';
+import { LoadState } from '../../components/LoadState';
 import { Recorder } from '../../components/Recorder';
 import { Chip, type Status } from '../../components/ui';
 import { ReplayButton } from '../../components/ReplayButton';
+import { useLoad } from '../../hooks/useLoad';
 import { useMic } from '../../hooks/useMic';
 import { useRecordings } from '../../hooks/useRecordings';
 import { criterionValue, fmtClock } from '../../lib/check';
@@ -173,6 +175,7 @@ export function CheckPage() {
   const [result, setResult] = useState<WithAudio<CheckReport> | null>(null);
   const keepRecording = useRecordings();
   const [scoring, setScoring] = useState(false);
+  const [failed, setFailed] = useState<Blob | null>(null); // a recording that was not scored, to send again
   const [status, setStatus] = useState<Status>({ text: '', state: '' });
   const [elapsed, setElapsed] = useState(0);
   const startedAt = useRef(0);
@@ -184,21 +187,32 @@ export function CheckPage() {
 
   useEffect(() => {
     document.title = 'Kiểm tra nói';
-    void load();
-  }, [load]);
+  }, []);
+  const { error, retry } = useLoad(load);
+
+  const changePrompt = () => {
+    setResult(null);
+    setFailed(null); // it answered the old prompt
+    load(data?.prompt.id).catch((e) =>
+      setStatus({ text: `Chưa đổi được đề: ${e instanceof Error ? e.message : e}`, state: 'error' }),
+    );
+  };
 
   const submit = async (blob: Blob) => {
     if (!data) return;
     setScoring(true);
+    setFailed(null);
     setStatus({ text: 'Đang nhận dạng và đo…', state: 'busy' });
     try {
       const report = await postAudio<CheckReport>(`/api/check/${encodeURIComponent(data.prompt.id)}`, blob);
       setResult({ ...report, audio: keepRecording(blob) });
       setStatus({ text: '', state: '' });
       // Refresh the list of past checks but keep the current prompt on screen.
-      const fresh = await api<CheckState>('/api/check');
-      setData((d) => (d ? { ...d, checks: fresh.checks } : fresh));
+      void api<CheckState>('/api/check')
+        .then((fresh) => setData((d) => (d ? { ...d, checks: fresh.checks } : fresh)))
+        .catch(() => {});
     } catch (e) {
+      setFailed(blob);
       setStatus({ text: `Không chấm được: ${e instanceof Error ? e.message : e}`, state: 'error' });
     } finally {
       setScoring(false);
@@ -244,6 +258,7 @@ export function CheckPage() {
           </Lead>
         </div>
 
+        {!data && <LoadState error={error} onRetry={retry} />}
         {data && !data.enabled && (
           <p className="card check-note">Lịch sử đang tắt (DATABASE_URL để trống), kết quả sẽ không được lưu.</p>
         )}
@@ -252,7 +267,7 @@ export function CheckPage() {
           <section className="card check-task">
             <div className="check-task-head">
               <p className="eyebrow">Đề bài</p>
-              <button className="btn btn-ghost btn-sm" onClick={() => void load(data.prompt.id)} disabled={busy}>
+              <button className="btn btn-ghost btn-sm" onClick={changePrompt} disabled={busy}>
                 Đổi đề
               </button>
             </div>
@@ -269,11 +284,12 @@ export function CheckPage() {
               goalLabel={`mục tiêu ${fmtClock(target)}`}
               status={status.text ? status : { text: 'Bấm nút micro để bắt đầu, bấm lần nữa khi nói xong.', state: '' }}
               onToggle={mic.toggle}
+              onResend={failed && !busy ? () => void submit(failed) : undefined}
             />
           </section>
         )}
 
-        {result && <Result r={result} onNext={() => (setResult(null), void load(data?.prompt.id))} />}
+        {result && <Result r={result} onNext={changePrompt} />}
         {result?.id != null && <CheckLearn key={result.id} report={result} />}
         {data && data.talks.length > 0 && <Talks talks={data.talks} />}
         {data && <Past checks={data.checks} />}

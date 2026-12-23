@@ -5,9 +5,11 @@ import type { ReviewAttempt, ReviewCard, ReviewState } from '../../api/types';
 import { AppBar } from '../../components/AppBar';
 import { Lead } from '../../components/Lead';
 import { CheckIcon, MicIcon, SpeakerIcon, XIcon } from '../../components/Icons';
+import { LoadState } from '../../components/LoadState';
 import { Chip, type Status, StatusLine } from '../../components/ui';
 import { WordDiff } from '../../components/WordDiff';
 import { ReplayButton } from '../../components/ReplayButton';
+import { useLoad } from '../../hooks/useLoad';
 import { useMic } from '../../hooks/useMic';
 import { useRecordings } from '../../hooks/useRecordings';
 import type { WithAudio } from '../../lib/replay';
@@ -136,9 +138,9 @@ export function ReviewPage() {
 
   useEffect(() => {
     document.title = 'Ôn tập';
-    void load();
     return () => audio.current?.pause();
-  }, [load]);
+  }, []);
+  const { error, retry } = useLoad(load);
 
   const card = queue[pos];
   const finished = data !== null && pos >= queue.length;
@@ -160,6 +162,8 @@ export function ReviewPage() {
   };
 
   const mic = useMic({
+    spaceKey: !!card && !revealed, // with the answer on screen, Space presses the focused button as usual
+    disabled: busy,
     onStart: () => audio.current?.pause(),
     onRecording: () => setStatus({ text: 'Đang ghi âm… bấm lần nữa khi nói xong', state: 'recording' }),
     onRecorded: (blob) => void submit(blob),
@@ -201,7 +205,12 @@ export function ReviewPage() {
 
   const suspend = async () => {
     if (!card || !confirm('Bỏ thẻ này? Thẻ sẽ không xuất hiện trong các lần ôn sau.')) return;
-    await api(`/api/review/${card.id}/suspend`, { method: 'POST' });
+    try {
+      await api(`/api/review/${card.id}/suspend`, { method: 'POST' });
+    } catch (e) {
+      setStatus({ text: `Chưa bỏ được thẻ: ${e instanceof Error ? e.message : e}`, state: 'error' });
+      return;
+    }
     setQueue((q) => q.filter((c, i) => i <= pos || c.id !== card.id));
     next();
   };
@@ -232,6 +241,7 @@ export function ReviewPage() {
           {data && <Stats s={data.stats} />}
         </div>
 
+        {(!data || error) && <LoadState error={error} onRetry={retry} cards={1} />}
         {data && !data.enabled && (
           <p className="card review-note">Lịch sử đang tắt (DATABASE_URL để trống), nên chưa có thẻ ôn nào.</p>
         )}
@@ -331,7 +341,7 @@ export function ReviewPage() {
             )}
             <div className="review-actions">
               {!session && data && data.stats.due > data.cards.length && (
-                <button className="btn btn-primary" onClick={() => void load()}>
+                <button className="btn btn-primary" onClick={retry}>
                   Ôn tiếp
                 </button>
               )}

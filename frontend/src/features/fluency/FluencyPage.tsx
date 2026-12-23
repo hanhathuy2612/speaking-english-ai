@@ -3,9 +3,11 @@ import { api, postAudio } from '../../api/http';
 import type { FluencyResult, FluencyRound, FluencyRun, FluencyState } from '../../api/types';
 import { AppBar } from '../../components/AppBar';
 import { Lead } from '../../components/Lead';
+import { LoadState } from '../../components/LoadState';
 import { Recorder } from '../../components/Recorder';
 import type { Status } from '../../components/ui';
 import { ReplayButton } from '../../components/ReplayButton';
+import { useLoad } from '../../hooks/useLoad';
 import { useMic } from '../../hooks/useMic';
 import { useRecordings } from '../../hooks/useRecordings';
 import { fmtClock } from '../../lib/check';
@@ -114,6 +116,7 @@ export function FluencyPage() {
   const [results, setResults] = useState<WithAudio<FluencyResult>[]>([]);
   const keepRecording = useRecordings();
   const [scoring, setScoring] = useState(false);
+  const [failed, setFailed] = useState<Blob | null>(null); // a recording that was not scored, to send again
   const [status, setStatus] = useState<Status>({ text: '', state: '' });
   const [elapsed, setElapsed] = useState(0);
   const startedAt = useRef(0);
@@ -125,8 +128,8 @@ export function FluencyPage() {
 
   useEffect(() => {
     document.title = 'Nói dài 4–3–2';
-    void load();
-  }, [load]);
+  }, []);
+  const { error, retry } = useLoad(load);
 
   const limits = data?.rounds ?? [240, 180, 120];
   const finished = results.length >= limits.length;
@@ -136,14 +139,18 @@ export function FluencyPage() {
   const reset = (exclude?: string) => {
     setRun(null);
     setResults([]);
+    setFailed(null);
     setElapsed(0);
     setStatus({ text: '', state: '' });
-    void load(exclude);
+    load(exclude).catch((e) =>
+      setStatus({ text: `Chưa đổi được đề: ${e instanceof Error ? e.message : e}`, state: 'error' }),
+    );
   };
 
   const submit = async (blob: Blob) => {
     if (!data) return;
     setScoring(true);
+    setFailed(null);
     setStatus({ text: 'Đang nhận dạng và đo…', state: 'busy' });
     try {
       const q = run ? `?run=${run}` : '';
@@ -159,10 +166,12 @@ export function FluencyPage() {
             },
       );
       if (results.length + 1 >= limits.length) {
-        const fresh = await api<FluencyState>('/api/fluency');
-        setData((d) => (d ? { ...d, runs: fresh.runs } : fresh));
+        void api<FluencyState>('/api/fluency')
+          .then((fresh) => setData((d) => (d ? { ...d, runs: fresh.runs } : fresh)))
+          .catch(() => {});
       }
     } catch (e) {
+      setFailed(blob);
       setStatus({ text: `Không chấm được: ${e instanceof Error ? e.message : e}`, state: 'error' });
     } finally {
       setScoring(false);
@@ -206,6 +215,7 @@ export function FluencyPage() {
           </Lead>
         </div>
 
+        {!data && <LoadState error={error} onRetry={retry} />}
         {data && !data.enabled && (
           <p className="card fluency-note">Lịch sử đang tắt (DATABASE_URL để trống), kết quả sẽ không được lưu.</p>
         )}
@@ -265,6 +275,7 @@ export function FluencyPage() {
                     status.text ? status : { text: 'Bấm nút micro để bắt đầu kể, bấm lần nữa khi xong.', state: '' }
                   }
                   onToggle={mic.toggle}
+                  onResend={failed && !busy ? () => void submit(failed) : undefined}
                 />
               </>
             )}

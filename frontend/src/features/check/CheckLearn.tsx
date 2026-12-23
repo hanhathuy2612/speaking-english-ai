@@ -139,17 +139,20 @@ function Phrases({ checkId, phrases }: { checkId: number; phrases: CheckReviewDa
 function Retry({ report }: { report: CheckReport }) {
   const [result, setResult] = useState<WithAudio<RetryResult> | null>(null);
   const [scoring, setScoring] = useState(false);
+  const [failed, setFailed] = useState<Blob | null>(null); // a recording that was not scored, to send again
   const [status, setStatus] = useState<Status>({ text: '', state: '' });
   const keepRecording = useRecordings();
 
   const submit = async (blob: Blob) => {
     setScoring(true);
+    setFailed(null);
     setStatus({ text: 'Đang nhận dạng và đo…', state: 'busy' });
     try {
       const r = await postAudio<RetryResult>(`/api/check/${report.id}/retry`, blob);
       setResult({ ...r, audio: keepRecording(blob) });
       setStatus({ text: '', state: '' });
     } catch (e) {
+      setFailed(blob);
       setStatus({ text: `Không chấm được: ${e instanceof Error ? e.message : e}`, state: 'error' });
     } finally {
       setScoring(false);
@@ -177,6 +180,7 @@ function Retry({ report }: { report: CheckReport }) {
           if (!mic.recording) setResult(null);
           mic.toggle();
         }}
+        onResend={failed && !scoring && !mic.recording ? () => void submit(failed) : undefined}
       />
       {result && (
         <div aria-live="polite" className="check-retry">

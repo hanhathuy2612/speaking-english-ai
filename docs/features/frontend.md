@@ -33,22 +33,26 @@ lib/drills.ts               # hàm thuần: markFocus (+ drills.test.ts)
 lib/fluency.ts              # hàm thuần: roundDelta (+ fluency.test.ts)
 lib/review.ts               # hàm thuần: fmtDue, localDay (+ review.test.ts)
 lib/replay.ts               # một trình phát dùng chung cho "Nghe lại" (playReplay, stopReplay), kiểu WithAudio<T>
+lib/mic.ts                  # hàm thuần: micProblem, vì sao không mở được micro và cách sửa (+ mic.test.ts)
+lib/reconnect.ts            # hàm thuần: unsent, reconnectDelay (+ reconnect.test.ts)
 lib/check.ts                # hàm thuần: fmtClock, criterionValue (+ check.test.ts)
 lib/talks.ts                # hàm thuần: nextPrompt, compareTalks, splitUnsure (+ talks.test.ts)
 lib/content.ts              # hàm thuần của form sửa bài: slugify, splitList, moved, shiftPhrase (+ content.test.ts)
 components/                 # dùng chung: AppBar (thanh trên + điều hướng: menu khi hẹp, thanh tab dưới đáy trên điện thoại), Icons,
                             #   ui (Chip, StatusLine), WordDiff (tô từng từ so với câu mẫu), Recorder (bấm-bấm ghi âm dài, đồng hồ,
                             #   thanh thời gian), ReplayButton ("Nghe lại" giọng của chính bạn), Sheet (bảng trượt từ đáy, thẻ <dialog>),
-                            #   Lead (giới thiệu trang: một dòng + "Chi tiết")
+                            #   Lead (giới thiệu trang: một dòng + "Chi tiết"), LoadState (khung chờ, hoặc lỗi + "Thử lại")
 hooks/
   useMic.ts                 # ghi âm (MediaRecorder webm/opus): bấm nút để bắt đầu, bấm lần nữa để gửi (toggle), rung nhẹ trên điện thoại; trên máy tính giữ phím Space để nói.
                             #   Micro thô (tắt khử tiếng vọng, lọc ồn, tự chỉnh âm lượng), mở một lần và giữ mở khi trang còn hiện; onRecording báo lúc máy thật sự thu; thu thêm 350 ms sau khi bấm dừng (xem pronunciation-drills.md)
-  useAudioQueue.ts          # hàng đợi phát MP3, báo khi một câu bắt đầu phát
+  useAudioQueue.ts          # hàng đợi phát MP3, báo khi một câu bắt đầu phát, hoặc khi trình duyệt chặn tự phát tiếng
+  useLoad.ts                # lần tải đầu của một trang, kèm lỗi và thử lại (đi với LoadState)
   useTeacherVoice.ts        # phát lần lượt các câu của giáo viên ở bài giảng (một thẻ <audio> dùng lại, xem lesson.md)
   useRecordings.ts          # giữ bản ghi dạng object URL cho "Nghe lại", giải phóng khi rời trang
 features/
   practice/                 # phòng tập
-    useInterview.ts         # WebSocket + reducer trạng thái + hành động (gửi chữ, ghi âm, hoàn tác, nói lại)
+    useInterview.ts         # reducer trạng thái + âm thanh + hành động (gửi chữ, ghi âm, hoàn tác, nói lại)
+    useSessionSocket.ts     # WebSocket: đăng nhập, tự nối lại, gửi bù (xem architecture.md)
     PracticePage.tsx        # bố cục trang, nối hook ghi âm với useInterview
     Sidebar.tsx, Chat.tsx, CoachCard.tsx (thẻ NOTE + kết quả nói lại)
   lesson/                   # LessonPage.tsx: tổng quan bài + bài giảng, ưu tiên điện thoại (xem lesson.md)
@@ -71,9 +75,12 @@ styles/                     # base.css (token, component chung, bảng), practic
 ## Luồng dữ liệu phòng tập (`useInterview.ts`)
 
 - Bài mở đầu: `?unit=` trên URL, nếu không có thì bài tiếp theo của lộ trình (`pickUnit`, xem roadmap.md).
-- Một WebSocket cho mỗi lần mở trang. Tin JSON từ server đi vào reducer (`onServer`), trạng thái là `InterviewState`.
+- Một buổi tập cho mỗi lần mở trang; `useSessionSocket` giữ nó qua các lần rớt mạng và đưa từng khung vào `onFrame` đúng một lần, đúng thứ tự. Tin JSON từ server đi vào reducer (`onServer`), trạng thái là `InterviewState`.
 - Tin `sentence` không vào reducer: nó được ghép với khung nhị phân MP3 ngay sau đó và đẩy vào `useAudioQueue`. Khi câu **bắt đầu phát**, hook gửi action `aiSentence` để thêm chữ vào tin nhắn AI của lượt đó (chữ đi theo giọng).
 - `turnRef` đếm lượt **đồng bộ theo từng tin nhắn**, vì khung âm thanh của một lượt có thể tới trước khi React render lại. Tin `started` đặt lại bộ đếm.
+- `busy` là từ lúc gửi câu trả lời tới `turn_done`: micro mờ đi và không nhận bấm hay phím Space, để không có hai lượt chồng nhau. `waiting` (`me` / `ai`) hiện bong bóng ba chấm ở chỗ tin sắp tới.
+- Dòng trạng thái ưu tiên: đang ghi âm, đang mở micro, buổi đã mất, mất kết nối, đang gửi, rồi tới trạng thái của lượt. Lỗi hay "nghe chưa rõ" của một lượt ở lại tới câu trả lời sau (trước đây `turn_done` xóa ngay, nên không ai đọc kịp).
+- Hết câu hỏi: micro chính tắt (vẫn "Nói lại" và "Trả lời lại" được), thẻ tổng kết có bài tiếp theo và "Tập lại bài này".
 - Hoàn tác (`undone`) gỡ cả tin nhắn của người học và của AI có cùng `lastMeTurn`, cùng thẻ tổng kết nếu có.
 - Nói lại: `beginShadow` bật `shadow.waiting`; khi có bản ghi, `sendRecording` gửi `{"type":"shadow"}` ngay trước khung âm thanh. Gõ chữ luôn là câu trả lời phỏng vấn (tắt chế độ nói lại).
 
@@ -120,12 +127,15 @@ Mọi chỗ người học nói đều có nút **"Nghe lại"** (`ReplayButton`
 - **Thanh trên:** logo, chọn bài, nút "Bài giảng" (bài có bài giảng), tiến độ, nhãn cấu hình STT (ẩn từ 1500px trở xuống, để đủ chỗ cho các mục điều hướng), điều hướng (`NavLink` tự gắn `aria-current="page"`).
 - **Điều hướng** (mọi trang): 7 mục (Phòng tập, Ôn tập, Lộ trình, Phát âm, Nói dài, Kiểm tra, Tiến bộ); "Ôn tập" có huy hiệu `.nav-badge` là số thẻ đến hạn. Khối điều hướng không co (`flex: none`), nên khi thiếu chỗ thì ô chọn bài và tiến độ co lại. Từ 1240px trở xuống thu thành nút menu (`.nav-toggle`, ghi tên trang hiện tại; từ 560px trở xuống chỉ còn icon) mở danh sách thả xuống. Đóng khi chọn trang, bấm ra ngoài hoặc nhấn Esc. Trang Đo nhận dạng là công cụ hiệu chỉnh, mở từ liên kết cuối trang Tiến bộ.
 - **Thanh tab dưới đáy** (từ 760px trở xuống, thay nút menu): Lộ trình, Luyện, Ôn tập (huy hiệu), Phát âm, và "Thêm" mở bảng trượt với Nói dài, Kiểm tra, Tiến bộ. Dễ bấm bằng một tay và hợp với app cài lên màn hình chính. Chiều cao thanh nằm trong token `--tabbar-h` (0 khi không có thanh): `#root` chừa đáy bằng đúng chiều cao này (không đặt trên `body`: `body` cao đúng bằng màn hình nên phần chừa không đẩy được nội dung, cuối trang Phát âm từng bị thanh tab che), và phòng tập cao `100dvh - var(--tabbar-h)`. Trang bài giảng không có `AppBar` nên không có thanh tab (đáy dành cho nút micro).
+- **Đang tải và lỗi:** mỗi trang dùng `useLoad` + `LoadState`: khung xám khi chờ (hiện sau 0,2 giây để không nháy), và khi lỗi thì lý do kèm nút "Thử lại". Không để trang trắng.
+- **Bài nói dài gửi lỗi** (Kiểm tra, Nói dài, Luyện nói 2 phút): bản ghi được giữ lại, `Recorder` hiện "Gửi lại bản ghi vừa rồi" (`onResend`). Đổi đề thì bỏ.
 - **Giới thiệu trang** (Lộ trình, Phát âm, Ôn tập, Nói dài, Kiểm tra): một dòng tóm tắt, phần giải thích đầy đủ sau "Chi tiết" (`Lead`), để nội dung chính nằm gần đầu màn hình điện thoại.
 - **Ghi âm** (mọi trang): bấm micro để bắt đầu, bấm lần nữa để gửi (`useMic`). Giữ nút trên điện thoại dễ trượt tay và mỏi, nên không dùng kiểu giữ để nói nữa. Trên máy tính vẫn giữ phím Space để nói.
-- **Thẻ nhắc bài giảng:** đầu khung hội thoại, khi bài có bài giảng mà chưa học lần nào (xem [lesson.md](lesson.md)).
+- **Thẻ nhắc bài giảng:** đầu khung hội thoại, khi bài có bài giảng mà chưa học lần nào, ẩn sau câu trả lời đầu tiên cho đỡ chật (xem [lesson.md](lesson.md)).
 - **Cột trái:** mục tiêu, mẫu câu kèm bộ đếm, "Chỉ số kỹ thuật" thu gọn.
 - **Giữa:** hội thoại (`.chat`) và thanh dưới (`.dock`).
   - Hội thoại: `.msg.ai` / `.msg.me` (tin của bạn không có ô tròn tên, để bong bóng rộng hơn), `.unclear`, thẻ tổng kết. Dưới tin của bạn: "Nghe lại", nút "Máy nghe sai, nói lại" (chỉ ở câu trả lời cuối cùng, câu mà hoàn tác sẽ gỡ), và **một** chip chỉ số nói gọn ("15 từ · 121 từ/phút", thêm số lần ngắt dài nếu có); bấm chip để xem chi tiết. "Tính cả ngắt" chỉ hiện khi khác tốc độ khi nói.
+  - Khi thẻ NOTE vừa tới mà cao hơn màn hình (điện thoại), khung cuộn tới tin của AI chứ không tới đáy, để câu hỏi cần trả lời vẫn nhìn thấy.
   - **Thẻ NOTE (`.coach`) nằm cuối hội thoại và cuộn theo hội thoại** (`tail` của `Chat`), không nằm trong thanh dưới. Trước đây thẻ nằm trong thanh dưới dính đáy, nên trên điện thoại che hơn nửa màn hình. Thẻ có `.shadowing` / `.retelling` khi đang chờ nói lại, `.has-result` khi có kết quả.
   - **Thẻ NOTE gọn trên màn hình rộng:** thẻ thẳng mép trái với bong bóng AI (chừa chỗ avatar 48px), nút "Nghe câu này"/"Nói lại câu này" nằm cùng hàng tiêu đề, nút "Trả lời lại dài hơn" cùng hàng "Nói dài hơn…" (`.steps-row`), chữ NOTE 16px. Trước đó mỗi nhóm nút chiếm một hàng riêng, thẻ rộng hơn tin nhắn và chiếm gần nửa màn hình desktop. Trên điện thoại (không có avatar) thẻ rộng hết cột và nút xuống hàng riêng, căn trái.
   - Thanh dưới: khi đang "Nói lại câu này" hoặc "Trả lời lại dài hơn", `.dock-target` hiện câu cần nói (hoặc các ý cần thêm) kèm nút Hủy, vì thẻ NOTE có thể đã cuộn khuất. Dưới đó là khung trả lời (`.composer`).

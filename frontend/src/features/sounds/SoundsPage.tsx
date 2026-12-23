@@ -5,9 +5,11 @@ import type { DrillBest, DrillResult, DrillSet, DrillState } from '../../api/typ
 import { AppBar } from '../../components/AppBar';
 import { Lead } from '../../components/Lead';
 import { MicIcon, SpeakerIcon } from '../../components/Icons';
+import { LoadState } from '../../components/LoadState';
 import { Chip, type Status, StatusLine } from '../../components/ui';
 import { WordDiff } from '../../components/WordDiff';
 import { ReplayButton } from '../../components/ReplayButton';
+import { useLoad } from '../../hooks/useLoad';
 import { useMic } from '../../hooks/useMic';
 import { useRecordings } from '../../hooks/useRecordings';
 import { bestTone, isNewBest, markFocus, passedCount } from '../../lib/drills';
@@ -102,9 +104,9 @@ export function SoundsPage() {
 
   useEffect(() => {
     document.title = 'Luyện phát âm';
-    void load();
     return () => audio.current?.pause();
-  }, [load]);
+  }, []);
+  const { error, retry } = useLoad(load);
 
   const set = data?.sets.find((s) => s.id === params.get('set')) ?? data?.sets[0];
   const sentence = set?.sentences[Math.min(index, set.sentences.length - 1)];
@@ -146,7 +148,7 @@ export function SoundsPage() {
       const r = await postAudio<DrillResult>(`/api/drills/${set.id}/${sentence.id}`, blob);
       setResult({ ...r, audio: keepRecording(blob), newBest: !!r.heard && isNewBest(r, previous), first: !previous });
       setStatus({ text: '', state: '' });
-      void load();
+      void load().catch(() => {}); // only the numbers of the sets: the result is already on screen
     } catch (e) {
       setStatus({ text: `Không chấm được: ${e instanceof Error ? e.message : e}`, state: 'error' });
     } finally {
@@ -155,6 +157,7 @@ export function SoundsPage() {
   };
 
   const mic = useMic({
+    disabled: scoring || !sentence,
     onStart: () => {
       audio.current?.pause();
       setResult(null);
@@ -190,6 +193,7 @@ export function SoundsPage() {
           )}
         </div>
 
+        {!data && <LoadState error={error} onRetry={retry} />}
         {data && !data.enabled && (
           <p className="card sounds-note">Lịch sử đang tắt (DATABASE_URL để trống), kết quả sẽ không được lưu.</p>
         )}
