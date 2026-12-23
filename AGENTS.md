@@ -47,6 +47,7 @@ frontend/                # React + TypeScript + Vite; build vào frontend/dist (
     styles/              # base.css (token, component chung, bảng), practice.css, lesson.css, review.css, roadmap.css, sounds.css, fluency.css, check.css, talk.css, history.css, bench.css,
                          #   auth.css, admin.css
 docs/                    # tài liệu theo tính năng (bảng bên dưới)
+.github/workflows/ci.yml  # CI: pytest (MySQL 8.0), ruff, frontend, npm audit (docs/dev-environment.md)
 Dockerfile, docker-compose.yml   # triển khai bằng Docker (docs/deployment.md)
 recordings/              # giọng nói thật của người dùng, không commit
 data/                    # jwt_secret (khóa ký token tự sinh), không commit. Tài khoản và lịch sử nằm trong MySQL, không nằm ở đây
@@ -63,6 +64,7 @@ Backend (từ `backend/`):
 uvicorn app.main:app --port 8000      # app của người dùng; agent thử nghiệm ở cổng 8001
 python -m app                         # như trên nhưng đọc SERVER_HOST/PORT, SSL_* trong .env (LAN + HTTPS); ở thư mục gốc: run
 python -m pytest                      # test backend
+ruff check .                          # lint backend, CI cũng chạy
 python -m scripts.create_user you@example.com --admin   # tạo tài khoản (admin đầu tiên nhận lịch sử cũ)
 python -m scripts.migrate status                      # migration nào đã/chưa áp dụng (bỏ `status`: áp dụng ngay; server cũng tự áp dụng lúc khởi động)
 python -m scripts.migrate_sqlite ../data/history.db       # một lần: chép history.db cũ (SQLite) sang MySQL
@@ -109,7 +111,7 @@ npm run format     # Prettier; npm run format:check chỉ kiểm tra
 | Đo độ chính xác STT, trang đọc theo câu mẫu | [docs/features/stt-benchmark.md](docs/features/stt-benchmark.md) | `scripts/stt_bench.py`, `api/routes/bench.py`, `frontend/src/features/bench/` |
 | Giao diện React: cấu trúc, luồng dữ liệu, hệ thiết kế, cài lên điện thoại (PWA) | [docs/features/frontend.md](docs/features/frontend.md) | `frontend/src/` |
 | Biến cấu hình | [docs/configuration.md](docs/configuration.md) | `.env`, `core/config.py` |
-| Môi trường Windows, kiểm thử, lỗi thường gặp, mở app từ điện thoại trong LAN (HTTPS) | [docs/dev-environment.md](docs/dev-environment.md) | `scripts/make_cert.py` |
+| Môi trường Windows, kiểm thử, CI, lỗi thường gặp, mở app từ điện thoại trong LAN (HTTPS) | [docs/dev-environment.md](docs/dev-environment.md) | `scripts/make_cert.py` |
 | Triển khai bằng Docker Compose: MySQL + app (GPU), LM Studio ở máy chủ, dữ liệu và sao lưu | [docs/deployment.md](docs/deployment.md) | `Dockerfile`, `docker-compose.yml`, `.dockerignore` (thư mục gốc) |
 
 Đường dẫn trong cột mã nguồn tính từ `backend/app/`, trừ khi ghi rõ `frontend/` hay `scripts/`.
@@ -150,6 +152,6 @@ Theo [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/
 - **Không thêm dòng `Co-Authored-By`** (hay bất kỳ dòng ghi công AI nào) vào commit message, kể cả khi công cụ tự gợi ý. Lịch sử đã được viết lại để bỏ các dòng này.
 - **Thay đổi phá vỡ tương thích** (đổi lệnh chạy, đổi biến `.env`, đổi giao thức WebSocket): thêm `!` sau type (`refactor!: ...`) và footer `BREAKING CHANGE: <mô tả + cách chuyển đổi>`.
 - Mỗi commit là một thay đổi logic trọn vẹn. Không gộp việc không liên quan vào một commit.
-- Trước khi commit: `python -m pytest` phải qua. Đổi prompt hoặc STT thì ghi kết quả `replay.py` / `stt_bench.py` vào body.
+- Trước khi commit: `python -m pytest` và `ruff check .` phải qua. Đổi prompt hoặc STT thì ghi kết quả `replay.py` / `stt_bench.py` vào body.
 - Không commit `.env`, `recordings/`, file âm thanh (đã có trong `.gitignore`). Thêm biến cấu hình mới thì cập nhật `.env.example` trong cùng commit.
 - **Nhánh:** `<type>/<mô-tả-ngắn>`, ví dụ `feat/shadowing-mode`, `fix/stt-unclear-threshold`. Không commit thẳng vào `main`. Chỉ commit, push hay gộp nhánh khi người dùng yêu cầu.
