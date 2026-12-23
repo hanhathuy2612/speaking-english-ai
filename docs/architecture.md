@@ -57,7 +57,7 @@ Server gửi:
 | `resumed` | Trả lời `resume`: `ok`, và `inputs` là số tin server đã nhận trong buổi (không tính `auth`, `resume`). Ngay sau đó là các khung bị lỡ. |
 | `started` | `room` là id để nối lại. Thông tin bài (`goal`, `phrases`, `stt` là nhãn cấu hình STT đang chạy, `lesson` cho biết bài có bài giảng không). |
 | `status` | `transcribing` hoặc `thinking`. |
-| `transcript` | Chữ nhận dạng, `speech` (chỉ số), `used` (mẫu câu đã dùng), `unclear`, `reason` (`not_english` / `low_confidence` / `null`), `conf`. |
+| `transcript` | Chữ nhận dạng, `speech` (chỉ số và `beats`, mốc thời gian từng từ, xem [speech-metrics.md](features/speech-metrics.md)), `used` (mẫu câu đã dùng), `unclear`, `reason` (`not_english` / `low_confidence` / `null`), `conf`. |
 | `sentence` + khung nhị phân | Một câu AI nói kèm MP3. `role`: `ai` hoặc `model`. `audio: false` khi không tạo được giọng đọc: không có khung nhị phân, trang chỉ hiện chữ. |
 | `note` | NOTE, cờ `retry`, và `steps` (các ý để nói dài hơn, xem [answer-steps.md](features/answer-steps.md)). |
 | `progress` | `q`/`n`, `done`. |
