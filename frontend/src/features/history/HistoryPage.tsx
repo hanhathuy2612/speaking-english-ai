@@ -5,7 +5,9 @@ import type { HistorySession } from '../../api/types';
 import { useUser } from '../../auth/AuthContext';
 import { AppBar } from '../../components/AppBar';
 import { TrashIcon } from '../../components/Icons';
+import { LoadState } from '../../components/LoadState';
 import { Chip } from '../../components/ui';
+import { useLoad } from '../../hooks/useLoad';
 import { type Delta, fmtDate, fmtNum, latestWithDelta } from '../../lib/format';
 import '../../styles/history.css';
 import { LineChart } from './LineChart';
@@ -155,14 +157,14 @@ export function HistoryPage() {
 
   useEffect(() => {
     document.title = 'Tiến bộ luyện nói';
-    void load();
-  }, [load]);
+  }, []);
+  const { error, retry } = useLoad(load);
 
   const onDelete = async (s: HistorySession) => {
     if (!confirm(`Xóa buổi tập ${fmtDate(s.started_at)} (${s.unit_title})? Không thể hoàn tác.`)) return;
     await api(`/api/history/sessions/${s.id}`, { method: 'DELETE' });
     if (s.id === openId) setOpenId(null);
-    void load();
+    retry();
   };
 
   const sessions = data?.sessions ?? [];
@@ -186,6 +188,7 @@ export function HistoryPage() {
           </p>
         </div>
 
+        {!data && <LoadState error={error} onRetry={retry} cards={3} />}
         {message && <p className="card empty">{message}</p>}
 
         {!message && sessions.length > 0 && (

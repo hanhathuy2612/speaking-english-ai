@@ -10,10 +10,11 @@ type Props = {
   goalLabel: string; // e.g. "mục tiêu 2:00", "tối đa 4:00"
   status: Status;
   onToggle: () => void;
+  onResend?: () => void; // the last recording was not scored: send it again instead of speaking again
 };
 
 /** Tap-to-start / tap-to-stop recorder for long answers (speaking check, 4/3/2 rounds). */
-export function Recorder({ recording, disabled, elapsed, goal, goalLabel, status, onToggle }: Props) {
+export function Recorder({ recording, disabled, elapsed, goal, goalLabel, status, onToggle, onResend }: Props) {
   const pct = Math.min(100, (elapsed / goal) * 100);
   return (
     <div className="recorder">
@@ -34,6 +35,11 @@ export function Recorder({ recording, disabled, elapsed, goal, goalLabel, status
           <span style={{ width: `${pct}%` }} />
         </div>
         <StatusLine status={status} />
+        {onResend && (
+          <button className="btn btn-sm btn-primary recorder-resend" onClick={onResend}>
+            Gửi lại bản ghi vừa rồi
+          </button>
+        )}
       </div>
     </div>
   );

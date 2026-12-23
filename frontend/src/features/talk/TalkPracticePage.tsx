@@ -3,9 +3,11 @@ import { Link, useParams } from 'react-router';
 import { api, postAudio } from '../../api/http';
 import type { TalkData, TalkPracticeResult } from '../../api/types';
 import { AppBar } from '../../components/AppBar';
+import { LoadState } from '../../components/LoadState';
 import { Recorder } from '../../components/Recorder';
 import { ReplayButton } from '../../components/ReplayButton';
 import { Chip, type Status } from '../../components/ui';
+import { useLoad } from '../../hooks/useLoad';
 import { useRecordings } from '../../hooks/useRecordings';
 import { fmtClock } from '../../lib/check';
 import { fmtDate, fmtNum } from '../../lib/format';
@@ -21,10 +23,10 @@ const GOAL = 120;
 export function TalkPracticePage() {
   const { talkId = '' } = useParams();
   const [talk, setTalk] = useState<TalkData | null>(null);
-  const [error, setError] = useState('');
   const [promptId, setPromptId] = useState('');
   const [result, setResult] = useState<WithAudio<TalkPracticeResult> | null>(null);
   const [scoring, setScoring] = useState(false);
+  const [failed, setFailed] = useState<Blob | null>(null); // a recording that was not scored, to send again
   const [status, setStatus] = useState<Status>({ text: '', state: '' });
   const keepRecording = useRecordings();
 
@@ -34,30 +36,30 @@ export function TalkPracticePage() {
     return t;
   }, [talkId]);
 
+  const { error, retry } = useLoad(
+    useCallback(async () => {
+      const t = await load();
+      const seen = t.attempts.map((a) => a.prompt_id);
+      setPromptId(nextPrompt(t.practice, seen).id);
+    }, [load]),
+  );
+
   useEffect(() => {
-    load()
-      .then((t) => {
-        document.title = `${t.title_vi} · Luyện nói`;
-        setPromptId(
-          nextPrompt(
-            t.practice,
-            t.attempts.map((a) => a.prompt_id),
-          ).id,
-        );
-      })
-      .catch((e) => setError(e.message));
-  }, [load]);
+    if (talk) document.title = `${talk.title_vi} · Luyện nói`;
+  }, [talk]);
 
   const submit = async (blob: Blob) => {
     setScoring(true);
+    setFailed(null);
     setStatus({ text: 'Đang nhận dạng và đo…', state: 'busy' });
     try {
       const url = `/api/talks/${encodeURIComponent(talkId)}/practice/${encodeURIComponent(promptId)}`;
       const res = await postAudio<TalkPracticeResult>(url, blob);
       setResult({ ...res, audio: keepRecording(blob) });
       setStatus({ text: '', state: '' });
-      void load();
+      void load().catch(() => {});
     } catch (e) {
+      setFailed(blob);
       setStatus({ text: `Không chấm được: ${e instanceof Error ? e.message : e}`, state: 'error' });
     } finally {
       setScoring(false);
@@ -66,16 +68,15 @@ export function TalkPracticePage() {
 
   const { mic, elapsed } = useTalkRecorder((blob) => void submit(blob), setStatus);
 
-  if (error)
+  if (!talk)
     return (
       <>
         <AppBar />
         <main className="check">
-          <p className="form-error">{error}</p>
+          <LoadState error={error} onRetry={retry} />
         </main>
       </>
     );
-  if (!talk) return <AppBar />;
 
   const prompt = talk.practice.find((p) => p.id === promptId) ?? talk.practice[0];
   const busy = mic.recording || scoring;
@@ -101,6 +102,7 @@ export function TalkPracticePage() {
               disabled={busy}
               onClick={() => {
                 setResult(null);
+                setFailed(null); // it answered the old prompt
                 setPromptId(
                   nextPrompt(
                     talk.practice,
@@ -129,6 +131,7 @@ export function TalkPracticePage() {
               if (!mic.recording) setResult(null);
               mic.toggle();
             }}
+            onResend={failed && !busy ? () => void submit(failed) : undefined}
           />
         </section>
 

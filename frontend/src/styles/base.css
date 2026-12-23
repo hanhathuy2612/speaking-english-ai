@@ -586,6 +586,14 @@ svg {
   background: var(--danger);
   color: #fff;
 }
+.mic.opening {
+  animation: blink 1s ease-in-out infinite;
+}
+.mic[aria-disabled='true'],
+.mic:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
 .mic.rec::after {
   content: '';
   position: absolute;
@@ -831,4 +839,37 @@ td .btn:hover {
 .btn.replay.playing {
   border-color: var(--primary);
   color: var(--primary);
+}
+
+/* ----- Page loading / failed (components/LoadState.tsx) ----- */
+.skeletons {
+  display: grid;
+  gap: 14px;
+}
+.skeleton {
+  height: 132px;
+  background: var(--surface-2);
+  /* A local server usually answers sooner than this: no flash of grey on a fast load. */
+  opacity: 0;
+  animation: skeleton 1.4s ease-in-out 0.2s infinite;
+}
+@keyframes skeleton {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+.load-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 16px;
+}
+.recorder-resend {
+  margin-top: 8px;
 }

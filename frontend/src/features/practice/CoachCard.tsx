@@ -3,6 +3,7 @@ import { BulbIcon, CheckIcon, MicIcon, PlayIcon, StopIcon } from '../../componen
 import { ReplayButton } from '../../components/ReplayButton';
 import { Chip } from '../../components/ui';
 import { WordDiff } from '../../components/WordDiff';
+import type { MicPhase } from '../../hooks/useMic';
 import type { WithAudio } from '../../lib/replay';
 
 type Result = WithAudio<ShadowData>;
@@ -94,7 +95,7 @@ function RetellResult({ r }: { r: Retell }) {
   );
 }
 
-type Mic = { recording: boolean; busy: boolean; toggle: () => void };
+type Mic = { phase: MicPhase; busy: boolean; off: boolean; toggle: () => void }; // off: the session is gone
 
 /**
  * "Nói lại câu này" / "Trả lời lại dài hơn": the tap starts recording right away and the same button
@@ -113,23 +114,28 @@ function SayButton({
   onBegin: () => void;
   mic: Mic;
 }) {
-  if (waiting && mic.recording)
+  if (waiting && mic.phase === 'recording')
     return (
       <button className="btn btn-sm btn-rec" onClick={mic.toggle} aria-label="Đang ghi âm, bấm để gửi">
         <StopIcon size={14} />
         Dừng và gửi
       </button>
     );
-  if (waiting && mic.busy)
+  const opening = mic.phase === 'opening';
+  if (waiting && (opening || mic.phase === 'closing' || mic.busy))
     return (
       <button className={`btn btn-sm${primary ? ' btn-primary' : ''}`} disabled>
         <MicIcon size={14} />
-        Đang chấm…
+        {opening ? 'Đang mở micro…' : 'Đang chấm…'}
       </button>
     );
-  // Not waiting, or waiting without a recording (microphone opening, a too-short take): tap to record.
+  // Not waiting, or waiting without a recording (a too-short take): tap to record.
   return (
-    <button className={`btn btn-sm${primary ? ' btn-primary' : ''}`} onClick={onBegin}>
+    <button
+      className={`btn btn-sm${primary ? ' btn-primary' : ''}`}
+      onClick={onBegin}
+      disabled={mic.off || mic.busy || mic.phase !== 'idle'}
+    >
       <MicIcon size={14} />
       {waiting ? 'Bấm để nói' : label}
     </button>
@@ -140,21 +146,21 @@ export function CoachCard({
   coach,
   shadow,
   onPlay,
+  loading,
   onShadow,
-  onCancelShadow,
   retell,
   onRetell,
-  onCancelRetell,
+  onCancel,
   mic,
 }: {
   coach: { text: string; retry: boolean; steps: AnswerStep[] };
   shadow: { waiting: boolean; result: Result | null };
   onPlay: () => void;
+  loading: boolean; // the note's audio is on its way
   onShadow: () => void;
-  onCancelShadow: () => void;
   retell: { waiting: boolean; result: Retell | null };
   onRetell: () => void;
-  onCancelRetell: () => void;
+  onCancel: () => void;
   mic: Mic;
 }) {
   const cls = [
@@ -175,9 +181,9 @@ export function CoachCard({
         {coach.retry && <Chip tone="warning">Chưa đủ ý, hãy trả lời lại</Chip>}
         {/* Actions share the header row so the card stays short on a wide screen. */}
         <div className="coach-actions">
-          <button className="btn btn-sm" onClick={onPlay}>
+          <button className="btn btn-sm" onClick={onPlay} disabled={mic.off || loading || mic.phase !== 'idle'}>
             <PlayIcon />
-            Nghe câu này
+            {loading ? 'Đang tải…' : 'Nghe câu này'}
           </button>
           {/* With steps below, "Trả lời lại dài hơn" is the main action. */}
           <SayButton
@@ -188,7 +194,7 @@ export function CoachCard({
             mic={mic}
           />
           {shadow.waiting && (
-            <button className="btn btn-sm btn-ghost" onClick={onCancelShadow}>
+            <button className="btn btn-sm btn-ghost" onClick={onCancel}>
               Hủy
             </button>
           )}
@@ -209,7 +215,7 @@ export function CoachCard({
                 mic={mic}
               />
               {retell.waiting && (
-                <button className="btn btn-sm btn-ghost" onClick={onCancelRetell}>
+                <button className="btn btn-sm btn-ghost" onClick={onCancel}>
                   Hủy
                 </button>
               )}

@@ -17,9 +17,20 @@ Trình duyệt (React: useInterview.ts)    Server (backend/app)
   phát MP3 theo hàng đợi <──json + bytes──
 ```
 
-- Cả lượt chạy tuần tự trong vòng lặp `ws_endpoint` (`api/routes/ws.py`), nên không có hai lượt chạy chồng nhau.
-- TTS chạy song song với LLM: `tts_worker` lấy câu từ hàng đợi theo đúng thứ tự.
+- Cả lượt chạy tuần tự trong vòng lặp `ws_endpoint` (`api/routes/ws.py`), giữ `Room.lock`, nên không có hai lượt chạy chồng nhau, kể cả khi trang vừa nối lại bằng một socket mới.
+- TTS chạy song song với LLM, và các câu được tổng hợp cùng lúc: mỗi câu bắt đầu ngay khi biết chữ, `tts_worker` chờ và gửi theo đúng thứ tự.
 - `Conn.audio()` (`utils/ws.py`) khóa WebSocket để tin JSON `sentence` và khung nhị phân MP3 của nó luôn đi liền nhau.
+
+## Nối lại khi mất kết nối
+
+Khóa điện thoại, đổi Wi-Fi hay mạng chập chờn làm rớt WebSocket. Buổi tập không mất theo:
+
+- Server giữ buổi tập trong `Room` (`interview/rooms.py`): `Session`, `Conn`, khóa lượt. Rớt mạng thì `Room` chờ 30 phút (`KEEP_S`); trang tự đóng socket (mã 1000, rời phòng tập) thì xóa ngay. Chỉ nằm trong RAM: khởi động lại server là mất.
+- Lượt đang chạy vẫn chạy tiếp tới hết và vẫn ghi lịch sử. `Conn` đếm mọi khung đã gửi (`sent`) và giữ 60 khung gần nhất (`KEPT_FRAMES`).
+- Trang (`useSessionSocket.ts`) tự nối lại sau 0,5 giây, tăng dần tới 8 giây, và nối ngay khi mở lại màn hình hoặc có mạng. Nó gửi `resume` kèm số khung đã nhận; server trả `resumed` kèm số tin đã nhận (`inputs`) rồi gửi bù các khung thiếu. Trang gửi lại những tin server chưa nhận, nên bản ghi lúc mất mạng không mất.
+- `Room` chỉ trả cho đúng `user_id`. Không còn buổi đó (server khởi động lại, quá 30 phút, thiếu quá 60 khung) thì `resumed` có `ok: false`, trang giữ nguyên hội thoại và hiện nút "Bắt đầu lại bài này".
+- `uvicorn` báo mã 1005 hoặc 1006 khi kết nối đứt, nên chỉ mã 1000 mới được coi là rời đi.
+- Lỗi bất ngờ trong một lượt (ví dụ MySQL ngừng) chỉ kết thúc lượt đó bằng `error` + `turn_done`, không đóng kết nối.
 
 ## Giao thức WebSocket `/ws`
 
@@ -30,6 +41,7 @@ Trình duyệt gửi:
 | Tin | Ý nghĩa |
 |---|---|
 | `{"type":"auth","token":...}` | Luôn là tin đầu tiên: access token. |
+| `{"type":"resume","room":id,"received":n}` | Ngay sau `auth`, khi nối lại: tiếp tục buổi `room`, trang đã nhận `n` khung (tính cả JSON và nhị phân, không tính `resumed`). |
 | `{"type":"start","unit":id}` | Bắt đầu bài. Server tạo `Session` mới. |
 | khung nhị phân (webm) | Câu trả lời bằng giọng nói. |
 | `{"type":"text","text":...}` | Câu trả lời gõ chữ (bỏ qua STT, không có chỉ số nói). |
@@ -42,10 +54,11 @@ Server gửi:
 
 | Tin | Ý nghĩa |
 |---|---|
-| `started` | Thông tin bài (`goal`, `phrases`, `stt` là nhãn cấu hình STT đang chạy, `lesson` cho biết bài có bài giảng không). |
+| `resumed` | Trả lời `resume`: `ok`, và `inputs` là số tin server đã nhận trong buổi (không tính `auth`, `resume`). Ngay sau đó là các khung bị lỡ. |
+| `started` | `room` là id để nối lại. Thông tin bài (`goal`, `phrases`, `stt` là nhãn cấu hình STT đang chạy, `lesson` cho biết bài có bài giảng không). |
 | `status` | `transcribing` hoặc `thinking`. |
 | `transcript` | Chữ nhận dạng, `speech` (chỉ số), `used` (mẫu câu đã dùng), `unclear`, `reason` (`not_english` / `low_confidence` / `null`), `conf`. |
-| `sentence` + khung nhị phân | Một câu AI nói kèm MP3. `role`: `ai` hoặc `model`. |
+| `sentence` + khung nhị phân | Một câu AI nói kèm MP3. `role`: `ai` hoặc `model`. `audio: false` khi không tạo được giọng đọc: không có khung nhị phân, trang chỉ hiện chữ. |
 | `note` | NOTE, cờ `retry`, và `steps` (các ý để nói dài hơn, xem [answer-steps.md](features/answer-steps.md)). |
 | `progress` | `q`/`n`, `done`. |
 | `metrics` | Độ trễ: `stt_ms`, `llm_first_ms`, `first_audio_ms`, `total_ms`. |

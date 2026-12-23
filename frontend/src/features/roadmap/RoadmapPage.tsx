@@ -1,11 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { api } from '../../api/http';
 import type { CheckRow, Stage, Topic, UnitStatus } from '../../api/types';
 import { AppBar } from '../../components/AppBar';
 import { Lead } from '../../components/Lead';
 import { CheckIcon, LockIcon, XIcon } from '../../components/Icons';
+import { LoadState } from '../../components/LoadState';
 import { Chip } from '../../components/ui';
+import { useLoad } from '../../hooks/useLoad';
 import { fmtClock } from '../../lib/check';
 import { fmtDate, fmtNum } from '../../lib/format';
 import { unitLink, unitState } from '../../lib/roadmap';
@@ -201,13 +203,20 @@ export function RoadmapPage() {
 
   useEffect(() => {
     document.title = 'Lộ trình luyện nói';
-    void (async () => {
-      const data = await api<{ stages: Stage[]; next_unit: string | null }>('/api/stages');
+  }, []);
+
+  // Both together: the check card sits above the stages and would push them down if it came later.
+  const { error, retry } = useLoad(
+    useCallback(async () => {
+      const [data, check] = await Promise.all([
+        api<{ stages: Stage[]; next_unit: string | null }>('/api/stages'),
+        api<{ checks: CheckRow[] }>('/api/check'),
+      ]);
       setStages(data.stages);
       setNextId(data.next_unit);
-    })();
-    void (async () => setChecks((await api<{ checks: CheckRow[] }>('/api/check')).checks))();
-  }, []);
+      setChecks(check.checks);
+    }, []),
+  );
 
   const passed = stages?.filter((s) => s.status === 'passed').length ?? 0;
 
@@ -234,6 +243,7 @@ export function RoadmapPage() {
             </div>
           )}
         </div>
+        {!stages && <LoadState error={error} onRetry={retry} cards={3} />}
         {checks && <CheckCard checks={checks} />}
         {stages?.map((s, i) => (
           <StageSection key={s.id} s={s} index={i} nextId={nextId} />

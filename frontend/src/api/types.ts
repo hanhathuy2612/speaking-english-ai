@@ -130,7 +130,8 @@ export type Metrics = {
 };
 
 export type ServerMessage =
-  | { type: 'started'; unit: UnitInfo }
+  | { type: 'started'; unit: UnitInfo; room: string } // room: what `resume` asks for
+  | { type: 'resumed'; ok: boolean; inputs: number } // inputs: how many of our messages the server got
   | { type: 'status'; msg: 'transcribing' | 'thinking' }
   | {
       type: 'transcript';
@@ -141,7 +142,7 @@ export type ServerMessage =
       reason: UnclearReason | null;
       conf: number | null;
     }
-  | { type: 'sentence'; text: string; role: 'ai' | 'model' }
+  | { type: 'sentence'; text: string; role: 'ai' | 'model'; audio: boolean } // audio: an MP3 frame follows
   | { type: 'note'; text: string; retry: boolean; steps: AnswerStep[] }
   | ({ type: 'shadow_result' } & ShadowResult)
   | ({ type: 'retell_result' } & RetellResult)
@@ -154,6 +155,7 @@ export type ServerMessage =
 
 export type ClientMessage =
   | { type: 'auth'; token: string } // always the first message: the access token (JWT)
+  | { type: 'resume'; room: string; received: number } // after a dropped connection: frames we already have
   | { type: 'start'; unit: string }
   | { type: 'text'; text: string }
   | { type: 'undo' }

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import copy
 from dataclasses import dataclass, field
 
@@ -30,6 +31,7 @@ class Session:
     retell: bool = False  # the next recording answers the last question again, longer
     retell_base: dict | None = None  # that answer: question, answer, speech, steps (set by run_turn)
     last_speech: dict | None = None  # speech metrics of the last spoken answer, shown next to shadowing
+    note_audio: tuple[str, asyncio.Task[bytes | None]] | None = None  # the last NOTE read aloud, for "Nghe câu này"
 
     def snapshot(self) -> dict:
         return {k: copy.deepcopy(getattr(self, k)) for k in STATE_FIELDS}
