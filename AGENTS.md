@@ -26,7 +26,7 @@ backend/
                          #   auth.py (đăng nhập, đăng ký, email), admin_users.py (quản lý người dùng), admin_content.py (sửa bài học)
     services/            # stt.py (Whisper), tts.py (edge-tts + cache), llm.py (LM Studio), db.py (kết nối MySQL), accounts.py (tài khoản), tokens.py (JWT),
                          #   history.py (lịch sử theo user_id), content.py (bài học trong DB), mailer.py (SMTP), recordings.py (file ghi âm cũ)
-    interview/           # session.py (trạng thái, next_step), prompts.py, steps.py (ý để nói dài hơn), turn.py (một lượt), shadow.py (nói lại), retell.py (trả lời lại), units.py (nội dung đang dùng + validate), lesson.py (bài giảng), talks.py (bài giảng nói 2 phút), check_review.py (AI viết lại bài kiểm tra), review.py (thẻ ôn), drafts.py (AI soạn nháp bài)
+    interview/           # session.py (trạng thái, next_step), rooms.py (giữ buổi tập khi rớt mạng), prompts.py, steps.py (ý để nói dài hơn), turn.py (một lượt), shadow.py (nói lại), retell.py (trả lời lại), units.py (nội dung đang dùng + validate), lesson.py (bài giảng), talks.py (bài giảng nói 2 phút), check_review.py (AI viết lại bài kiểm tra), review.py (thẻ ôn), drafts.py (AI soạn nháp bài)
     assessment/          # không dùng LLM: metrics.py (đo), check.py (kiểm tra 2 phút), drills.py (phát âm), fluency.py (4–3–2), stages.py (mở giai đoạn)
     utils/               # parsing.py, compare.py (hàm thuần), ws.py (Conn)
     data/                # units.json (chủ đề + bài gốc, chép vào DB lúc khởi động), stages.json, drills.json, check_prompts.json, talks.json, fluency_prompts.json, bench_sentences.json
@@ -89,7 +89,7 @@ npm run format     # Prettier; npm run format:check chỉ kiểm tra
 
 | Tính năng | Tài liệu | Mã nguồn chính |
 |---|---|---|
-| Tổng quan, một lượt nói, giao thức WebSocket | [docs/architecture.md](docs/architecture.md) | `api/routes/ws.py`, `interview/turn.py`, `utils/ws.py` |
+| Tổng quan, một lượt nói, giao thức WebSocket, nối lại khi mất kết nối | [docs/architecture.md](docs/architecture.md) | `api/routes/ws.py`, `interview/rooms.py`, `interview/turn.py`, `utils/ws.py` |
 | Luồng phỏng vấn: câu hỏi, hỏi lại, câu hỏi phụ, hoàn tác, tổng kết | [docs/features/interview-flow.md](docs/features/interview-flow.md) | `data/units.json`, `interview/session.py`, `interview/turn.py` |
 | Prompt LLM, định dạng RETRY/SAY/ASK/NOTE, chặn NOTE xấu | [docs/features/llm-prompt.md](docs/features/llm-prompt.md) | `interview/prompts.py`, `services/llm.py`, `utils/parsing.py`, `scripts/replay.py` |
 | Nhận dạng giọng nói, GPU, chặn khi nghe không chắc | [docs/features/speech-recognition.md](docs/features/speech-recognition.md) | `services/stt.py`, `core/cuda.py` |

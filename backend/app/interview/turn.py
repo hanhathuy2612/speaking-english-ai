@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import asyncio
 import time
+from collections.abc import Coroutine
 
 from app.interview.steps import drop_earlier, mark_steps, steps_for, trim_invented
 from app.interview.prompts import build_messages, safe_note, target_phrases
@@ -16,6 +17,14 @@ from app.utils.parsing import has_cjk, ready_sentences, speech_metrics, split_se
 from app.utils.ws import Conn
 
 _background: set[asyncio.Task] = set()
+NO_VOICE = {"type": "error", "msg": "Chưa tạo được giọng đọc, bạn đọc chữ trên màn hình nhé."}
+
+
+def _spawn(coro: Coroutine) -> asyncio.Task:
+    task = asyncio.create_task(coro)
+    _background.add(task)  # the event loop only keeps weak references
+    task.add_done_callback(_background.discard)
+    return task
 
 
 async def start_session(conn: Conn, unit: dict, user_id: int) -> Session:
@@ -27,13 +36,14 @@ async def start_session(conn: Conn, unit: dict, user_id: int) -> Session:
         "partner": unit.get("partner", "Người phỏng vấn"),  # label shown on the AI's messages
         "lesson": "lesson" in unit,  # has a lesson part, linked from the practice room
     }
-    await conn.json({"type": "started", "unit": public})
+    await conn.json({"type": "started", "unit": public, "room": conn.id})
     await conn.json(progress(session))
-    task = asyncio.create_task(tts.prewarm(unit))
-    _background.add(task)
-    task.add_done_callback(_background.discard)
+    _spawn(tts.prewarm(unit))
     opening = f"{unit['greeting']} {first}"
-    await conn.audio(opening, await tts.cached_tts(opening))
+    voice = await tts.try_tts(opening, cached=True)
+    await conn.audio(opening, voice)
+    if voice is None:
+        await conn.json(NO_VOICE)
     await conn.json({"type": "turn_done", "can_undo": False})
     return session
 
@@ -111,27 +121,31 @@ async def run_turn(
     messages = build_messages(s, user_text)
     s.history.append({"q": s.asked, "a": user_text})
 
-    # (text, use_tts_cache); None ends the queue
-    queue: asyncio.Queue[tuple[str, bool] | None] = asyncio.Queue()
+    # Each sentence is synthesized as soon as it is known, several at once; the worker sends them in
+    # order. None ends the queue.
+    queue: asyncio.Queue[tuple[str, asyncio.Task[bytes | None]] | None] = asyncio.Queue()
     first_audio: dict[str, float] = {}
 
-    async def tts_worker() -> None:
-        # Sequential to keep sentence order, but runs concurrently with the LLM.
-        while (item := await queue.get()) is not None:
-            text, cached = item
-            try:
-                audio = await (tts.cached_tts(text) if cached else tts.tts_bytes(text))
-            except Exception as e:  # noqa: BLE001
-                await conn.json({"type": "error", "msg": f"TTS: {e}"})
-                continue
-            first_audio.setdefault("t", time.monotonic())
-            await conn.audio(text, audio)
+    def speak(text: str, cached: bool) -> None:
+        queue.put_nowait((text, _spawn(tts.try_tts(text, cached))))
 
-    async def say(sentences: list[str]) -> None:
+    async def tts_worker() -> None:
+        silent = False  # a sentence went out as text only
+        while (item := await queue.get()) is not None:
+            text, synth = item
+            audio = await synth
+            if audio:
+                first_audio.setdefault("t", time.monotonic())
+            await conn.audio(text, audio)
+            silent = silent or audio is None
+        if silent:
+            await conn.json(NO_VOICE)
+
+    def say(sentences: list[str]) -> None:
         for sentence in sentences:
             # Questions come from the app, never from SAY; a sentence in Chinese is never spoken.
             if not sentence.rstrip().endswith("?") and not has_cjk(sentence):
-                await queue.put((sentence, False))
+                speak(sentence, False)
 
     worker = asyncio.create_task(tts_worker())
     raw, emitted, t_first = "", 0, None
@@ -144,12 +158,13 @@ async def run_turn(
             secs = split_sections(raw)
             say_done = "ASK" in secs or "NOTE" in secs
             sentences, emitted = ready_sentences(secs.get("SAY", ""), say_done, emitted)
-            await say(sentences)
+            say(sentences)
             if step is None and "NOTE" in secs:  # ASK is complete: speak the next question while the LLM writes NOTE
                 step = next_step(s, secs)
-                await queue.put(step)
+                speak(*step)
     except Exception as e:  # noqa: BLE001
-        await conn.json({"type": "error", "msg": f"LLM: {e}"})
+        print(f"LLM failed: {e}")
+        await conn.json({"type": "error", "msg": "AI chưa trả lời được (kiểm tra LM Studio), app tự chuyển câu hỏi."})
     secs = split_sections(raw)
     if raw.strip() and not secs:
         await conn.json({"type": "error", "msg": "AI trả sai định dạng, app tự chuyển câu hỏi."})
@@ -158,11 +173,11 @@ async def run_turn(
         # The model sometimes skips SAY (about 1 turn in 30); the turn still works without a reaction.
         print("LLM output had no SAY:", raw)
     sentences, emitted = ready_sentences(secs.get("SAY", ""), True, emitted)
-    await say(sentences)
+    say(sentences)
     if step is None:
         step = next_step(s, secs)
-        await queue.put(step)
-    await queue.put(None)
+        speak(*step)
+    queue.put_nowait(None)
     await worker
 
     retry = secs.get("RETRY", "").lower().startswith("yes")
@@ -181,6 +196,7 @@ async def run_turn(
                 "speech": s.last_speech,
                 "steps": steps_for(s.unit, q_index),
             }
+    s.note_audio = (note, _spawn(tts.try_tts(note))) if note else None  # "Nghe câu này" plays at once
     await conn.json({"type": "note", "text": note, "retry": retry, "steps": steps})
     await conn.json(progress(s))
     now = time.monotonic()
