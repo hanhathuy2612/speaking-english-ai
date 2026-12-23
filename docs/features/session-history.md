@@ -60,11 +60,11 @@ Lượt gõ chữ được tính vào số lượt và mẫu câu, nhưng không
 
 ## Trang `/history`
 
-- 5 ô số liệu: số buổi, số lượt nói bằng giọng, tốc độ, tỉ lệ ngắt và độ đọc đúng khi nói lại của buổi gần nhất so với buổi đầu.
-- 3 biểu đồ đường riêng (không gộp chung một trục vì khác đơn vị; biểu đồ % cố định trục 0–100), vẽ bằng SVG thuần, có đường dóng và chú thích nổi khi rê chuột, nhãn giá trị ở điểm cuối.
-- Màu đường biểu đồ là token `--chart-line` trong `base.css`, đã kiểm tra độ tương phản và dải độ sáng ở cả hai chế độ bằng `validate_palette.js` của skill dataviz.
-- Bảng các buổi tập (cũng là cách xem số liệu không cần biểu đồ), có nút xóa kèm hộp xác nhận.
-- Nút **"Xem"** của mỗi buổi mở thẻ "Chi tiết buổi tập" ngay dưới bảng (`SessionDetail.tsx`, tự cuộn tới khi tải xong; đặt ngoài bảng vì bảng cuộn ngang trên điện thoại): từng câu hỏi, câu bạn trả lời, nút **"Nghe lại"** giọng bạn, tốc độ, NOTE.
+- Đầu trang: số buổi và số lượt nói bằng giọng.
+- 3 xu hướng (`Trend`): tốc độ khi nói, ngắt dài / 100 từ, độ đọc đúng khi nói lại. Mỗi cái có số của buổi gần nhất, mức đổi so với buổi đầu, và một biểu đồ đường riêng (không gộp chung một trục vì khác đơn vị; biểu đồ % cố định trục 0–100), vẽ bằng SVG thuần, có đường dóng và chú thích nổi khi rê chuột, nhãn giá trị ở điểm cuối.
+- Màu đường biểu đồ là token `--chart-line` trong `base.css`, tương phản với nền từ 3:1 trở lên ở cả hai chế độ.
+- Danh sách các buổi tập (cũng là cách xem số liệu không cần biểu đồ): mọi số đo của buổi nằm trong một dòng chữ, nên không cần bảng cuộn ngang trên điện thoại. Nút xóa có hộp xác nhận.
+- Bấm một buổi thì chi tiết mở ngay dưới dòng đó (`SessionDetail.tsx`): từng câu hỏi, câu bạn trả lời, nút **"Nghe lại"** giọng bạn, tốc độ, NOTE.
 
 ## Nghe lại buổi cũ
 

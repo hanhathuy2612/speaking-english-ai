@@ -3,6 +3,7 @@ import { api, postAudio } from '../../api/http';
 import type { CheckReport, CheckReviewData, RetryResult } from '../../api/types';
 import { Recorder } from '../../components/Recorder';
 import { ReplayButton } from '../../components/ReplayButton';
+import { LongRhythm } from '../../components/Rhythm';
 import type { Status } from '../../components/ui';
 import { useRecordings } from '../../hooks/useRecordings';
 import { fmtClock } from '../../lib/check';
@@ -34,9 +35,9 @@ export function CheckLearn({ report }: { report: CheckReport }) {
 
   if (!review)
     return (
-      <section className="card check-learn">
+      <section className="check-part">
         <h2>Học từ bài nói này</h2>
-        <p className="check-learn-hint">
+        <p className="muted">
           AI viết lại bài nói của bạn cho tự nhiên (giữ nguyên ý của bạn), gợi ý cách nói tiếp ở từng chỗ bí, và chọn ra
           các cụm từ nên học. Kết quả kiểm tra ở trên không đổi. Sau khi ôn, đề này sẽ không ra lại trong bài kiểm tra,
           để lần kiểm tra sau vẫn là đề bạn chưa chuẩn bị.
@@ -52,7 +53,7 @@ export function CheckLearn({ report }: { report: CheckReport }) {
 
   return (
     <>
-      <section className="card check-learn" aria-live="polite">
+      <section className="check-part" aria-live="polite">
         <h2>Cách nói tự nhiên hơn</h2>
         <p className="check-better" lang="en">
           {splitUnsure(review.better, review.unsure ?? []).map((part, i) =>
@@ -67,8 +68,8 @@ export function CheckLearn({ report }: { report: CheckReport }) {
         </p>
         {!!review.unsure?.length && (
           <p className="check-warn">
-            Phần tô vàng có vẻ là ý AI tự thêm, không có trong bài nói của bạn. Đừng học thuộc phần đó, chỉ học cách nối
-            câu.
+            Phần gạch chân có vẻ là ý AI tự thêm, không có trong bài nói của bạn. Đừng học thuộc phần đó, chỉ học cách
+            nối câu.
           </p>
         )}
         {review.added_facts.length > 0 && (
@@ -79,7 +80,7 @@ export function CheckLearn({ report }: { report: CheckReport }) {
         )}
         {review.stuck.length > 0 && (
           <>
-            <h3 className="talk-h3">Chỗ bạn bí, và cách nói tiếp</h3>
+            <h3>Chỗ bạn bí, và cách nói tiếp</h3>
             <StuckList points={review.stuck} />
           </>
         )}
@@ -105,7 +106,7 @@ function Phrases({ checkId, phrases }: { checkId: number; phrases: CheckReviewDa
   };
   return (
     <>
-      <h3 className="talk-h3">Cụm từ nên học</h3>
+      <h3>Cụm từ nên học</h3>
       <ul className="check-phrases">
         {phrases.map((p) => (
           <li key={p.say}>
@@ -115,10 +116,8 @@ function Phrases({ checkId, phrases }: { checkId: number; phrases: CheckReviewDa
                 checked={picked.includes(p.say)}
                 onChange={(e) => setPicked(e.target.checked ? [...picked, p.say] : picked.filter((x) => x !== p.say))}
               />
-              <span lang="en" className="check-phrase-say">
-                {p.say}
-              </span>
-              <span className="check-phrase-vi">{p.vi}</span>
+              <span lang="en">{p.say}</span>
+              <span className="muted small">{p.vi}</span>
             </label>
           </li>
         ))}
@@ -161,31 +160,36 @@ function Retry({ report }: { report: CheckReport }) {
   const { mic, elapsed } = useTalkRecorder((blob) => void submit(blob), setStatus);
 
   return (
-    <section className="card check-learn">
+    <section className="check-part">
       <h2>Nói lại đề này</h2>
-      <p className="check-learn-hint">
+      <p className="muted">
         Nói lại cả đề, dùng các cụm vừa học. Lần này chỉ là luyện tập: không tính vào bài kiểm tra.
       </p>
-      <p className="check-prompt" lang="en">
-        {report.prompt.text}
-      </p>
-      <Recorder
-        recording={mic.recording}
-        disabled={scoring}
-        elapsed={elapsed}
-        goal={120}
-        goalLabel={`mục tiêu ${fmtClock(120)}`}
-        status={status.text ? status : { text: 'Bấm nút micro để bắt đầu, bấm lần nữa khi nói xong.', state: '' }}
-        onToggle={() => {
-          if (!mic.recording) setResult(null);
-          mic.toggle();
-        }}
-        onResend={failed && !scoring && !mic.recording ? () => void submit(failed) : undefined}
-      />
+      <div className="box">
+        <div className="box-in">
+          <p className="prompt" lang="en">
+            {report.prompt.text}
+          </p>
+        </div>
+        <Recorder
+          recording={mic.recording}
+          disabled={scoring}
+          elapsed={elapsed}
+          goal={120}
+          goalLabel={`Mục tiêu ${fmtClock(120)}.`}
+          status={status.text ? status : { text: 'Dùng các cụm vừa học', state: '' }}
+          onToggle={() => {
+            if (!mic.recording) setResult(null);
+            mic.toggle();
+          }}
+          onResend={failed && !scoring && !mic.recording ? () => void submit(failed) : undefined}
+        />
+      </div>
       {result && (
-        <div aria-live="polite" className="check-retry">
+        <div aria-live="polite" className="check-part">
+          <LongRhythm beats={result.beats} />
           <CompareRows now={result} before={result.first} beforeLabel="lần kiểm tra" />
-          <h3 className="talk-h3">Chỗ còn ngập ngừng</h3>
+          <h3>Chỗ còn ngập ngừng</h3>
           <StuckList points={result.stuck} />
           <ReplayButton src={result.audio} label="Nghe lại lần nói này" />
         </div>

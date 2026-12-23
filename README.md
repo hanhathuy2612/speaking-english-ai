@@ -35,7 +35,7 @@ uvicorn app.main:app --port 8000
 Server tự áp dụng migration database lúc khởi động. Mọi trang đều cần đăng nhập ([docs/features/accounts.md](docs/features/accounts.md)).
 Triển khai bằng Docker Compose (MySQL + app trên GPU): xem [docs/deployment.md](docs/deployment.md).
 
-- http://localhost:8000: phòng tập. Bấm nút micro để nói, bấm lần nữa để gửi (trên máy tính có thể giữ phím Space). Có ô gõ chữ để thử không cần micro.
+- http://localhost:8000: phòng tập. Bấm nút micro để nói, bấm lần nữa để gửi (trên máy tính có thể giữ phím Space). Nút bàn phím cạnh micro mở ô gõ chữ để thử không cần micro.
 - http://localhost:8000/history: tiến bộ qua các buổi tập.
 - http://localhost:8000/bench (chỉ admin): đọc 18 câu mẫu để đo độ chính xác nhận dạng giọng nói.
 

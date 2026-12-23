@@ -5,10 +5,10 @@ import '../../styles/admin.css';
 export function AdminNav() {
   return (
     <nav className="admin-nav" aria-label="Quản trị">
-      <NavLink to="/admin/users" className="btn btn-ghost btn-sm">
+      <NavLink to="/admin/users" className="nav-link">
         Người dùng
       </NavLink>
-      <NavLink to="/admin/content" className="btn btn-ghost btn-sm">
+      <NavLink to="/admin/content" className="nav-link">
         Nội dung bài học
       </NavLink>
     </nav>

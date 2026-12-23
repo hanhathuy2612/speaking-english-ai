@@ -14,7 +14,7 @@ Mục đích: giai đoạn 4 của lộ trình, nói liền vài phút mà khôn
 | API | `backend/app/api/routes/fluency.py` |
 | Lưu | bảng `fluency`, `add_fluency_round()`, `list_fluency_rounds()` trong `backend/app/services/history.py` |
 | Trang | `frontend/src/features/fluency/FluencyPage.tsx`, `frontend/src/styles/fluency.css`, `roundDelta()` trong `frontend/src/lib/fluency.ts` |
-| Ghi âm (dùng chung với `/check`) | `frontend/src/components/Recorder.tsx`, `.recorder` / `.rec-btn` trong `base.css` |
+| Ghi âm (dùng chung với `/check`) | `frontend/src/components/Recorder.tsx`, `.recorder-*` trong `base.css` |
 | Test | `test_group_runs_...` trong `backend/tests/test_stages.py`, `frontend/src/lib/fluency.test.ts` |
 
 ## Luồng
@@ -23,7 +23,7 @@ Mục đích: giai đoạn 4 của lộ trình, nói liền vài phút mà khôn
 2. Mỗi lần: bấm micro để bắt đầu, bấm lần nữa để dừng; **tự dừng khi hết giờ** của lần đó (`ROUNDS` = 240, 180, 120 giây).
 3. Lần 1 gửi `POST /api/fluency/{prompt}/1`, server tạo `run` (id của bài) và trả về. Lần 2, 3 gửi kèm `?run=`. Thiếu `run` sau lần 1 thì trả 400.
 4. "Làm lại lần N" gửi lại cùng số lần; `group_runs()` giữ lần mới nhất của mỗi số.
-5. Sau mỗi lần: bảng thời lượng, tốc độ khi nói, ngập ngừng / 100 từ; dòng "Thay đổi" so lần cuối với lần 1 (`roundDelta()`). Một bài **làm trọn** khi có đủ 3 lần.
+5. Ba lần là ba khung dài theo thời gian cho phép (4, 3, 2 phút). Kể xong, khung hiện vạch nhịp nói của lần đó (khối là đoạn nói liền, khoảng trống là lúc dừng quá 0,7 giây) kèm thời lượng, tốc độ khi nói, ngập ngừng / 100 từ; dưới cùng là mức đổi của lần cuối so với lần 1 (`roundDelta()`). Một bài **làm trọn** khi có đủ 3 lần.
 
 Như bài kiểm tra: dưới 30 giây tiếng Anh thì không tính tốc độ và ngập ngừng (`measurable`), DB lưu `NULL` cho hai số đó.
 

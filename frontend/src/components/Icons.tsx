@@ -75,12 +75,6 @@ export const StopIcon = ({ size = 22 }: P) => (
   </svg>
 );
 
-export const MenuIcon = ({ size = 18 }: P) => (
-  <svg {...stroke(size)}>
-    <path d="M4 6h16M4 12h16M4 18h16" />
-  </svg>
-);
-
 export const SpeakerIcon = ({ size = 16 }: P) => (
   <svg {...stroke(size)}>
     <path d="M11 5 6 9H2v6h4l5 4z" />
@@ -162,5 +156,26 @@ export const UserIcon = ({ size = 18 }: P) => (
   <svg {...stroke(size)}>
     <circle cx="12" cy="8" r="4" />
     <path d="M4 21a8 8 0 0 1 16 0" />
+  </svg>
+);
+
+export const ClockIcon = ({ size = 22 }: P) => (
+  <svg {...stroke(size)}>
+    <circle cx="12" cy="13" r="8" />
+    <path d="M12 9v4l3 2M9 2h6" />
+  </svg>
+);
+
+export const ChartIcon = ({ size = 22 }: P) => (
+  <svg {...stroke(size)}>
+    <path d="M4 4v16h16M8 15l4-5 3 3 5-7" />
+  </svg>
+);
+
+export const SlidersIcon = ({ size = 22 }: P) => (
+  <svg {...stroke(size)}>
+    <path d="M4 7h9M17 7h3M4 17h3M11 17h9" />
+    <circle cx="15" cy="7" r="2" />
+    <circle cx="9" cy="17" r="2" />
   </svg>
 );

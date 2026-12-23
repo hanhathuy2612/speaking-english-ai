@@ -19,8 +19,8 @@ function useWidth<T extends HTMLElement>() {
 
 /**
  * Single-series line chart over sessions: recessive grid with 4 ticks from zero, 2px line with a
- * 10% area wash, 8px points with a surface ring, a direct label on the latest value only, and a
- * crosshair + tooltip that snaps to the nearest session. The sessions table is the non-visual view.
+ * 10% area wash, 8px points with a ring in the page's colour, a direct label on the latest value only, and a
+ * crosshair + tooltip that snaps to the nearest session. The list of sessions is the non-visual view.
  */
 export function LineChart({
   sessions,
@@ -79,14 +79,14 @@ export function LineChart({
             return (
               <g key={k}>
                 <line className="grid" x1={M.left} x2={M.left + iw} y1={y(v)} y2={y(v)} />
-                <text className="tick" x={M.left - 8} y={y(v) + 4} textAnchor="end">
+                <text className="axis" x={M.left - 8} y={y(v) + 4} textAnchor="end">
                   {fmtNum(Math.round(v * 10) / 10)}
                 </text>
               </g>
             );
           })}
           {xLabels.map(({ i, p }) => (
-            <text key={p.id} className="tick" x={x(i)} y={H - 6} textAnchor="middle">
+            <text key={p.id} className="axis" x={x(i)} y={H - 6} textAnchor="middle">
               {fmtDate(p.started_at, false)}
             </text>
           ))}
@@ -126,7 +126,7 @@ export function LineChart({
             {fmtNum(pts[hover.i][field])} {unit}
           </strong>
           <span>
-            {fmtDate(pts[hover.i].started_at)} · {pts[hover.i].unit_title}
+            {fmtDate(pts[hover.i].started_at)}, {pts[hover.i].unit_title}
           </span>
         </div>
       )}

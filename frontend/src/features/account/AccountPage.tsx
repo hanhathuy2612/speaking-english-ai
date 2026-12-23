@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router';
 import { api, type LoginAnswer } from '../../api/http';
 import { useAuth, useUser } from '../../auth/AuthContext';
 import { AppBar } from '../../components/AppBar';
-import { Chip } from '../../components/ui';
 import { fmtDate } from '../../lib/format';
 import { Field, FormError, onSubmit } from '../auth/AuthLayout';
 import '../../styles/auth.css';
@@ -33,7 +32,7 @@ function PasswordForm() {
   };
 
   return (
-    <form className="card account-card auth-form" onSubmit={onSubmit(submit)}>
+    <form className="account-form auth-form" onSubmit={onSubmit(submit)}>
       <h2>Đổi mật khẩu</h2>
       <Field
         label="Mật khẩu hiện tại"
@@ -78,36 +77,36 @@ export function AccountPage() {
   return (
     <>
       <AppBar />
-      <main className="account">
+      <main className="page account">
         <h1>Tài khoản</h1>
-        <section className="card account-card">
-          <dl className="account-info">
+        <dl className="account-info">
+          <div>
             <dt>Tên</dt>
             <dd>{user.name}</dd>
+          </div>
+          <div>
             <dt>Email</dt>
             <dd>{user.email}</dd>
+          </div>
+          <div>
             <dt>Vai trò</dt>
-            <dd>
-              <Chip tone={user.role === 'admin' ? 'success' : ''}>
-                {user.role === 'admin' ? 'Quản trị viên' : 'Người học'}
-              </Chip>
-            </dd>
+            <dd>{user.role === 'admin' ? 'Quản trị viên' : 'Người học'}</dd>
+          </div>
+          <div>
             <dt>Tạo lúc</dt>
             <dd>{fmtDate(user.created_at)}</dd>
-          </dl>
-          <div>
-            <button
-              className="btn"
-              onClick={async () => {
-                await logout();
-                navigate('/login', { replace: true });
-              }}
-            >
-              Đăng xuất
-            </button>
           </div>
-        </section>
+        </dl>
         <PasswordForm />
+        <button
+          className="btn account-logout"
+          onClick={async () => {
+            await logout();
+            navigate('/login', { replace: true });
+          }}
+        >
+          Đăng xuất
+        </button>
       </main>
     </>
   );

@@ -7,42 +7,40 @@ import { Lead } from '../../components/Lead';
 import { CheckIcon, XIcon } from '../../components/Icons';
 import { LoadState } from '../../components/LoadState';
 import { Recorder } from '../../components/Recorder';
-import { Chip, type Status } from '../../components/ui';
+import type { Status } from '../../components/ui';
 import { ReplayButton } from '../../components/ReplayButton';
+import { LongRhythm } from '../../components/Rhythm';
 import { useLoad } from '../../hooks/useLoad';
 import { useMic } from '../../hooks/useMic';
 import { useRecordings } from '../../hooks/useRecordings';
 import { criterionValue, fmtClock } from '../../lib/check';
 import type { WithAudio } from '../../lib/replay';
-import { fmtDate, fmtNum, latestWithDelta } from '../../lib/format';
-import { StuckList } from '../talk/TalkParts';
+import { fmtNum, latestWithDelta } from '../../lib/format';
+import { Heard, StuckList, TalkRow } from '../talk/TalkParts';
 import { CheckLearn } from './CheckLearn';
 import '../../styles/check.css';
 
 const MAX_SECONDS = 150; // stop automatically a little after the 2-minute target
 
 function Result({ r, onNext }: { r: WithAudio<CheckReport>; onNext: () => void }) {
-  const all = r.passed === r.criteria.length;
   return (
-    <section className="card check-result" aria-live="polite">
-      <div className="check-result-head">
-        <h2>Kết quả</h2>
-        <Chip tone={all ? 'success' : 'warning'}>
-          Đạt {r.passed}/{r.criteria.length} tiêu chí
-        </Chip>
-      </div>
+    <section className="check-part" aria-live="polite">
+      <h2 className="check-title">
+        Đạt {r.passed}/{r.criteria.length} tiêu chí
+      </h2>
       {!r.measurable && (
         <p className="check-warn">
           Cần nói ít nhất 30 giây bằng tiếng Anh thì app mới tính tốc độ và ngập ngừng. Hãy thử lại và nói lâu hơn.
         </p>
       )}
+      <LongRhythm beats={r.beats} />
       <ul className="criteria">
         {r.criteria.map((c) => (
-          <li key={c.key} className={c.passed ? 'pass' : 'fail'}>
-            <span className="criterion-mark" aria-hidden>
-              {c.passed ? <CheckIcon size={12} /> : <XIcon size={12} />}
+          <li key={c.key}>
+            <span className={`tick ${c.passed ? 'on' : 'no'}`} aria-hidden>
+              {c.passed ? <CheckIcon /> : <XIcon />}
             </span>
-            <span className="criterion-label">
+            <span>
               {c.label}
               <span className="sr-only">{c.passed ? ': đạt' : ': chưa đạt'}</span>
             </span>
@@ -50,24 +48,23 @@ function Result({ r, onNext }: { r: WithAudio<CheckReport>; onNext: () => void }
           </li>
         ))}
       </ul>
-      <h3 className="talk-h3">Chỗ bạn ngập ngừng giữa câu ({r.stuck.length})</h3>
-      <StuckList points={r.stuck} />
+      <div className="chips">
+        <ReplayButton src={r.audio} label="Nghe lại bài nói" />
+        <button className="btn" onClick={onNext}>
+          Làm đề khác
+        </button>
+      </div>
+      <div>
+        <h3>Chỗ bạn ngập ngừng giữa câu ({r.stuck.length})</h3>
+        <StuckList points={r.stuck} />
+      </div>
+      <Heard words={r.words} text={r.text} />
       {r.talk && (
-        <p className="check-talk-tip">
+        <p>
           Đây là dạng đề <strong>{r.talk.title_vi.toLowerCase()}</strong>. Bài giảng{' '}
           <Link to={`/talk/${r.talk.id}`}>{r.talk.title_vi}</Link> dạy dàn ý 2 phút và các câu nối ý cho dạng đề này.
         </p>
       )}
-      <details className="check-text">
-        <summary>Máy nghe được ({r.words} từ)</summary>
-        <p>{r.text || '(không nghe được gì)'}</p>
-      </details>
-      <div className="check-actions">
-        <ReplayButton src={r.audio} label="Nghe lại bài nói" />
-        <button className="btn btn-primary" onClick={onNext}>
-          Làm đề khác
-        </button>
-      </div>
     </section>
   );
 }
@@ -75,33 +72,31 @@ function Result({ r, onNext }: { r: WithAudio<CheckReport>; onNext: () => void }
 /** Talk lessons: how to speak for two minutes on each kind of question (docs/features/talk-lessons.md). */
 function Talks({ talks }: { talks: CheckState['talks'] }) {
   return (
-    <section className="card talk-lessons">
+    <section>
       <h2>Học cách nói 2 phút</h2>
-      <p className="check-learn-hint">
+      <p className="muted">
         Mỗi dạng đề có một bài giảng: giáo viên dạy dàn ý 5 bước và các câu nối ý, bạn đọc theo, rồi luyện nói 2 phút
         với đề luyện riêng (không bao giờ là đề kiểm tra).
       </p>
-      <ul className="talk-cards">
+      <ul className="rows">
         {talks.map((t) => (
-          <li key={t.id} className="talk-card">
-            <div>
-              <p className="talk-card-title">{t.title_vi}</p>
-              <p className="talk-card-goal">{t.goal}</p>
-              <p className="talk-card-meta">
+          <li key={t.id} className="talk-row">
+            <span className="row-main">
+              <b>{t.title_vi}</b>
+              <span className="muted small">{t.goal}</span>
+              <span className="muted small">
                 {t.finished ? 'Đã học bài giảng' : 'Chưa học'}
-                {t.practiced > 0 && ` · ${t.practiced} lần luyện`}
-              </p>
-            </div>
-            <div className="talk-card-actions">
-              <Link className={`btn btn-sm${t.finished ? '' : ' btn-primary'}`} to={`/talk/${t.id}`}>
-                {t.finished ? 'Học lại' : 'Học'}
+                {t.practiced > 0 && `, ${t.practiced} lần luyện`}
+              </span>
+            </span>
+            <Link className="btn" to={`/talk/${t.id}`}>
+              {t.finished ? 'Học lại' : 'Học'}
+            </Link>
+            {t.finished > 0 && (
+              <Link className="btn btn-primary" to={`/talk/${t.id}/practice`}>
+                Luyện nói
               </Link>
-              {t.finished > 0 && (
-                <Link className="btn btn-sm btn-primary" to={`/talk/${t.id}/practice`}>
-                  Luyện nói
-                </Link>
-              )}
-            </div>
+            )}
           </li>
         ))}
       </ul>
@@ -111,61 +106,26 @@ function Talks({ talks }: { talks: CheckState['talks'] }) {
 
 function Past({ checks }: { checks: CheckRow[] }) {
   if (!checks.length) return null;
-  const speed = latestWithDelta(
-    checks.map((c) => c.wpm_speaking),
-    false,
-    'lần đầu',
-  );
-  const pauses = latestWithDelta(
-    checks.map((c) => c.hesitations_per_100),
-    true,
-    'lần đầu',
-  );
+  const since = (key: 'wpm_speaking' | 'hesitations_per_100') =>
+    latestWithDelta(
+      checks.map((c) => c[key]),
+      key === 'hesitations_per_100',
+      'lần đầu',
+    );
+  const speed = since('wpm_speaking');
+  const pauses = since('hesitations_per_100');
   return (
-    <section className="card table-card check-past">
+    <section>
       <h2>Các lần kiểm tra</h2>
-      <p className="check-trend">
+      <p className="muted">
         Tốc độ khi nói gần nhất: <strong>{fmtNum(speed.value)} từ/phút</strong> ({speed.delta.text}). Ngập ngừng giữa
         câu / 100 từ: <strong>{fmtNum(pauses.value)}</strong> ({pauses.delta.text}).
       </p>
-      <div className="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">Thời gian</th>
-              <th scope="col">Đề</th>
-              <th scope="col" className="num">
-                Thời lượng
-              </th>
-              <th scope="col" className="num">
-                Từ/phút khi nói
-              </th>
-              <th scope="col" className="num">
-                Ngập ngừng / 100 từ
-              </th>
-              <th scope="col" className="num">
-                Đạt
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {[...checks].reverse().map((c) => (
-              <tr key={c.id}>
-                <td>{fmtDate(c.created_at)}</td>
-                <td className="check-prompt-cell">{c.prompt}</td>
-                <td className="num">{fmtClock(c.duration_s)}</td>
-                <td className="num">{fmtNum(c.wpm_speaking)}</td>
-                <td className="num">{fmtNum(c.hesitations_per_100)}</td>
-                <td className="num">
-                  <Chip tone={c.passed === c.total ? 'success' : ''}>
-                    {c.passed}/{c.total}
-                  </Chip>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <ul className="rows">
+        {[...checks].reverse().map((c) => (
+          <TalkRow key={c.id} t={c} result={`${c.passed}/${c.total}`} all={c.passed === c.total} />
+        ))}
+      </ul>
     </section>
   );
 }
@@ -225,7 +185,7 @@ export function CheckPage() {
     onRecording: () => {
       startedAt.current = Date.now();
       setElapsed(0);
-      setStatus({ text: 'Đang ghi âm… bấm lần nữa khi nói xong', state: 'recording' });
+      setStatus({ text: 'Đang ghi âm', state: 'recording' });
     },
     onRecorded: (blob) => void submit(blob),
     onTooShort: () => setStatus({ text: 'Ghi âm quá ngắn, hãy thử lại.', state: 'warn' }),
@@ -248,41 +208,39 @@ export function CheckPage() {
   return (
     <>
       <AppBar />
-      <main className="check">
-        <div className="check-head">
+      <main className="page narrow check">
+        <div>
           <h1>Kiểm tra nói</h1>
-          <Lead className="check-lead" summary="Nói liền 2 phút về một đề chưa chuẩn bị. App chỉ đo bằng số.">
-            Nói liền 2 phút về một đề bạn chưa chuẩn bị. App chỉ đo bằng số (thời lượng, tốc độ, số lần ngập ngừng giữa
-            câu, có nói toàn tiếng Anh không), không dùng AI chấm. Lần đầu là bài đầu vào; làm lại sau mỗi giai đoạn để
-            xem tiến bộ.
+          <Lead summary="Nói liền 2 phút về một đề chưa chuẩn bị. App chỉ đo bằng số.">
+            App đo thời lượng, tốc độ, số lần ngập ngừng giữa câu, và bạn có nói toàn tiếng Anh không; không dùng AI
+            chấm. Lần đầu là bài đầu vào; làm lại sau mỗi giai đoạn để xem tiến bộ.
           </Lead>
         </div>
 
         {!data && <LoadState error={error} onRetry={retry} />}
-        {data && !data.enabled && (
-          <p className="card check-note">Lịch sử đang tắt (DATABASE_URL để trống), kết quả sẽ không được lưu.</p>
-        )}
+        {data && !data.enabled && <p>Lịch sử đang tắt (DATABASE_URL để trống), kết quả sẽ không được lưu.</p>}
 
         {data && (
-          <section className="card check-task">
-            <div className="check-task-head">
-              <p className="eyebrow">Đề bài</p>
-              <button className="btn btn-ghost btn-sm" onClick={changePrompt} disabled={busy}>
-                Đổi đề
-              </button>
+          <section className="box">
+            <div className="box-in">
+              <div className="prompt-head">
+                <b>Đề bài</b>
+                <button className="btn btn-ghost" onClick={changePrompt} disabled={busy}>
+                  Đổi đề
+                </button>
+              </div>
+              <p className="prompt" lang="en">
+                {data.prompt.text}
+              </p>
+              <p className="muted">{data.prompt.hint}</p>
             </div>
-            <p className="check-prompt" lang="en">
-              {data.prompt.text}
-            </p>
-            <p className="check-hint">{data.prompt.hint}</p>
-
             <Recorder
               recording={mic.recording}
               disabled={scoring}
               elapsed={elapsed}
               goal={target}
-              goalLabel={`mục tiêu ${fmtClock(target)}`}
-              status={status.text ? status : { text: 'Bấm nút micro để bắt đầu, bấm lần nữa khi nói xong.', state: '' }}
+              goalLabel={`Mục tiêu ${fmtClock(target)}.`}
+              status={status.text ? status : { text: 'Nghĩ vài giây rồi bắt đầu', state: '' }}
               onToggle={mic.toggle}
               onResend={failed && !busy ? () => void submit(failed) : undefined}
             />

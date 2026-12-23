@@ -25,7 +25,7 @@ Bài kiểm tra nói ([speaking-check.md](speaking-check.md)) cho biết bạn n
 | API | `backend/app/api/routes/talks.py`, các route học sau bài kiểm tra trong `backend/app/api/routes/check.py` |
 | Lưu | bảng `talk_practice`, cột `stuck` và `review` của `checks`; `add_talk_practice()`, `list_talk_practice()`, `get_check()`, `set_check_review()`, `studied_check_prompts()` trong `backend/app/services/history.py` |
 | Trang bài giảng | `frontend/src/features/lesson/LessonPage.tsx` (dùng chung với bài giảng của bài, xem [lesson.md](lesson.md)) |
-| Trang luyện nói | `frontend/src/features/talk/TalkPracticePage.tsx`, phần dùng chung `TalkParts.tsx` (ghi âm, bảng so sánh, danh sách chỗ bí, dàn ý) |
+| Trang luyện nói | `frontend/src/features/talk/TalkPracticePage.tsx`, phần dùng chung `TalkParts.tsx` (ghi âm, so với lần trước, danh sách chỗ bí, dàn ý, các lần đã làm) |
 | Học sau bài kiểm tra | `frontend/src/features/check/CheckLearn.tsx`, mục "Học cách nói 2 phút" trong `CheckPage.tsx` |
 | Hàm thuần | `frontend/src/lib/talks.ts` (`nextPrompt`, `compareTalks`, `splitUnsure`) + `talks.test.ts` |
 | Giao diện | `frontend/src/styles/talk.css`, phần cuối `check.css`, `.lesson-frame` trong `lesson.css` |
@@ -59,9 +59,9 @@ Bài kiểm tra nói ([speaking-check.md](speaking-check.md)) cho biết bạn n
 
 ### Luồng
 
-1. Trang `/check` có mục **"Học cách nói 2 phút"** với 4 thẻ bài giảng. Kết quả bài kiểm tra cũng gợi ý bài giảng của đúng dạng đề vừa làm.
+1. Trang `/check` có mục **"Học cách nói 2 phút"** với 4 bài giảng. Kết quả bài kiểm tra cũng gợi ý bài giảng của đúng dạng đề vừa làm.
 2. `/talk/<id>`: trang bài giảng như của bài (giáo viên giảng, người học đọc theo, so từng từ), có thêm khung "Dàn ý 2 phút" ở phần tổng quan. Ô thứ hai là "Luyện nói 2 phút", mở khi học xong bài giảng. Lượt đọc lưu vào `lesson_reads` và việc học xong lưu vào `lessons` với `unit_id = "talk:<id>"`.
-3. `/talk/<id>/practice`: một đề luyện (ưu tiên đề chưa làm, `nextPrompt()`), dàn ý hiện trên màn hình. Sau khi nói: bước dàn ý nào đã nói (✓), số đo như bài kiểm tra so với lần luyện trước, các chỗ bí, chữ máy nghe được, và bảng các lần luyện.
+3. `/talk/<id>/practice`: một đề luyện (ưu tiên đề chưa làm, `nextPrompt()`), dàn ý hiện trên màn hình. Sau khi nói: bước dàn ý nào đã nói (✓), số đo như bài kiểm tra so với lần luyện trước, các chỗ bí, chữ máy nghe được, và danh sách các lần luyện.
 
 Phần này **không dùng LLM**: lời giảng viết sẵn, chấm đọc bằng so từng từ, luyện nói chỉ có số đo khách quan.
 

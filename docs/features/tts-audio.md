@@ -21,7 +21,7 @@ edge-tts, giọng `en-US-JennyNeural`, tốc độ `-10%`, trả về MP3.
 - Hàng đợi trong `run_turn` chứa `(câu, task TTS)`. Task bắt đầu ngay khi có câu, nên các câu được tổng hợp song song; `tts_worker` chờ từng task theo thứ tự rồi gửi. Đo bằng dịch vụ giả (TTS 0,8 giây/câu, 3 câu SAY rồi câu hỏi): câu hỏi tới sau 1,64 giây thay vì 2,98 giây, tiếng đầu tiên không đổi (1,38 giây).
 - **Lỗi TTS không làm mất chữ:** edge-tts cần mạng. Khi lỗi, câu vẫn được gửi với `audio: false` và người học đọc trên màn hình. Trước đây câu đó bị bỏ, và lỗi ở lời mở đầu làm đứt kết nối.
 - **"Nghe câu này" phát ngay:** NOTE được tổng hợp nền lúc gửi (`Session.note_audio`), và trình duyệt giữ lại để nghe lần sau. Mỗi lượt tốn thêm một yêu cầu edge-tts.
-- Trình duyệt chỉ thêm chữ của AI vào khung chat **khi câu đó bắt đầu phát**. Nếu người học bấm nói (hoặc gửi chữ) khi audio chưa phát hết, `stop(true)` ngừng tiếng nhưng hiện luôn chữ các câu còn lại, để câu hỏi không bị mất. Đổi bài và hoàn tác thì bỏ hẳn.
+- Trình duyệt chỉ thêm chữ của AI vào mảng màu của người đối thoại **khi câu đó bắt đầu phát**. Nếu người học bấm nói (hoặc gửi chữ) khi audio chưa phát hết, `stop(true)` ngừng tiếng nhưng hiện luôn chữ các câu còn lại, để câu hỏi không bị mất. Đổi bài và hoàn tác thì bỏ hẳn.
 - Trong lúc micro mở, câu tới muộn chỉ hiện chữ, không phát (`setQuiet`), để không lọt vào bản ghi.
 - Âm thanh của AI được giữ dạng object URL để nút "Nghe lại" dưới tin của AI phát lại. Trình duyệt chặn tự phát tiếng (mở trang mà chưa bấm gì) thì dòng trạng thái chỉ tới nút này.
 - Nếu đổi sang TTS trả về WAV/PCM, sửa `type` của Blob trong `speak` (`frontend/src/features/practice/useInterview.ts`, đang là `audio/mpeg`).

@@ -59,7 +59,7 @@ Cả 24 bài trong `units.json` đều có bài giảng (từ ngày 14/10/2026; 
 | Khóa | Nội dung |
 |---|---|
 | `intro` | Lời mở đầu của bài |
-| `vocab` | "First, here are the key words for today." (kèm thẻ từ vựng) |
+| `vocab` | "First, here are the key words for today." (từ vựng hiện ở đầu phần cuộn) |
 | `s<i>` | `use` + `say` của câu i (chữ hiện `use` thường và `say` in đậm) |
 | `read` | "Could you please read that sentence aloud?" |
 | `good` / `retry` / `move_on` | Nhận xét sau khi đọc |
@@ -71,14 +71,14 @@ API chỉ đọc các khóa này, nên không có chữ tùy ý nào đi vào TT
 
 ## Luồng trang `/lesson/:unitId`
 
-1. **Tổng quan:** tên bài, mục tiêu, số từ và số câu, hai ô "Bài học" và "Đóng vai", danh sách từ vựng và câu cần học (bấm loa để nghe). Lần đầu, ô "Đóng vai" bị khóa với chữ "Học xong bài giảng để mở". Phòng tập vẫn mở được bài qua ô chọn bài, giống khóa mềm của lộ trình.
-2. Bấm "Bài học": giáo viên nói `intro`, người học bấm "Sẵn sàng".
-3. Giáo viên nói `vocab` (thẻ từ vựng nằm trong tin nhắn, bấm từ để nghe), rồi tới câu 0: `s0`, `read`.
-4. Người học bấm micro, đọc, bấm lần nữa để gửi (bấm-bấm, hợp với điện thoại hơn giữ-để-nói; trên máy tính vẫn giữ được phím Space). App so từng từ và hiện kết quả trong tin nhắn của người học, có nút "Nghe lại".
+1. **Tổng quan:** tên bài, mục tiêu, hai ô "Bài học" (xanh, màu của giáo viên) và "Đóng vai" (cam, màu của bạn), danh sách câu cần học và từ vựng (bấm loa để nghe). Lần đầu, ô "Đóng vai" bị khóa với chữ "Học xong bài giảng để mở". Phòng tập vẫn mở được bài qua ô chọn bài, giống khóa mềm của lộ trình.
+2. Bấm "Bài học": mở phần bài giảng, bố cục như phòng tập (xem [frontend.md](frontend.md)). Đáy trang có hai mảng màu: giáo viên bên xanh, bạn bên cam. Giáo viên nói `intro`, người học bấm "Sẵn sàng".
+3. Giáo viên nói `vocab` (từ vựng của bài nằm ở đầu phần cuộn, bấm từ để nghe), rồi tới câu 0: `s0`, `read`. Mảng xanh hiện `use` và câu cần đọc in đậm. Mảng nào đậm màu là lượt của người đó.
+4. Người học bấm micro, đọc, bấm lần nữa để gửi (bấm-bấm, hợp với điện thoại hơn giữ-để-nói; trên máy tính vẫn giữ được phím Space). App so từng từ và hiện kết quả ở phần cuộn phía trên, có nút "Nghe lại".
 5. `afterReading()`: đúng từ 80% số từ (`PASS_ACCURACY`) thì `good` và sang câu sau. Chưa đạt lần đầu thì `retry`, phát lại `say<i>` và chờ đọc lại. Chưa đạt lần thứ 2 (`MAX_ATTEMPTS`) thì `move_on` và sang câu sau. Câu đọc sai vẫn vào nhóm "Câu bạn từng đọc sai" của trang Phát âm.
 6. Hết câu: giáo viên nói `outro`, app gọi `POST .../finish`, rồi hiện nút "Bắt đầu đóng vai" (mở `/?unit=<id>`) và "Học lại bài giảng".
 
-Mỗi tin nhắn của giáo viên có nút "Dịch" (hiện `vi` ngay dưới) và nút loa (phát lại câu đó). Đọc mà máy không nghe thấy gì thì không tính là một lần thử.
+Lời giáo viên có nút "Dịch" (hiện `vi` ngay dưới) và nút loa (phát lại câu đó), cả ở mảng xanh lẫn ở các câu đã qua. Câu `read` chỉ đọc thành tiếng, vì dòng trạng thái đã nói cùng ý. Đọc mà máy không nghe thấy gì thì không tính là một lần thử.
 
 **Phát âm thanh trên điện thoại:** `useTeacherVoice` dùng **một** thẻ `<audio>` cho mọi câu. Lần phát đầu nằm trong cú bấm "Bài học", nên trình duyệt điện thoại (nhất là Safari trên iOS) cho phép phát tiếp các câu sau, kể cả những câu bắt đầu sau khi chờ server chấm.
 
@@ -99,9 +99,9 @@ POST /api/lessons/{unit}/finish     -> {finished}
 `GET /api/units` thêm cho mỗi bài: `lesson` (có bài giảng không), `lesson_done` (số lần học xong bài giảng) và `done`.
 
 - Bài có bài giảng chỉ `done` khi **cả hai phần** đã xong: học xong bài giảng ít nhất một lần, và có một buổi đóng vai hỏi hết câu chính. Bài không có bài giảng thì `done` = `completed > 0` như trước.
-- `next_unit`, tiêu chí "hoàn thành mọi bài" của giai đoạn, dấu ✓ ở ô chọn bài và chip trạng thái trên Lộ trình đều dùng `done`.
-- Trên Lộ trình, nút của bài có bài giảng mở `/lesson/<id>` (`unitLink()`), và thẻ bài ghi "Bài giảng + N câu hỏi".
-- Phòng tập: thanh trên có nút "Bài giảng" khi bài có bài giảng. Nếu chưa học bài giảng lần nào thì đầu khung hội thoại có thẻ nhắc "Học bài giảng".
+- `next_unit`, tiêu chí "hoàn thành mọi bài" của giai đoạn, dấu ✓ ở ô chọn bài và nhãn trạng thái trên Lộ trình đều dùng `done`.
+- Trên Lộ trình, dòng của bài có bài giảng mở `/lesson/<id>` (`unitLink()`) và ghi "Bài giảng + N câu hỏi".
+- Phòng tập: đầu trang có nút "Bài giảng" khi bài có bài giảng (trên điện thoại nút nằm trong bảng "Mẫu câu"). Nếu chưa học bài giảng lần nào thì phần mở đầu có thẻ nhắc "Học bài giảng", tới khi trả lời câu đầu tiên.
 
 ## Thêm bài giảng cho một bài
 

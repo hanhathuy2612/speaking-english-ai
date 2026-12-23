@@ -4,7 +4,7 @@ import { api } from '../../api/http';
 import type { HistorySession } from '../../api/types';
 import { useUser } from '../../auth/AuthContext';
 import { AppBar } from '../../components/AppBar';
-import { TrashIcon } from '../../components/Icons';
+import { ChevronIcon, TrashIcon } from '../../components/Icons';
 import { LoadState } from '../../components/LoadState';
 import { Chip } from '../../components/ui';
 import { useLoad } from '../../hooks/useLoad';
@@ -13,135 +13,120 @@ import '../../styles/history.css';
 import { LineChart } from './LineChart';
 import { SessionDetail } from './SessionDetail';
 
-function Tile({ label, value, unit = '', delta }: { label: string; value: string; unit?: string; delta?: Delta }) {
+function Figure({ label, value, unit = '', delta }: { label: string; value: string; unit?: string; delta?: Delta }) {
   return (
-    <div className="card tile">
-      <div className="tile-label">{label}</div>
-      <div className="tile-value">
-        <span>{value}</span>
-        <span className="tile-unit">{unit}</span>
-      </div>
-      <div className={`tile-delta${delta?.tone ? ` ${delta.tone}` : ''}`}>{delta?.text}</div>
+    <div>
+      <p className="figure-value">
+        {value} {unit && <span className="figure-unit">{unit}</span>}
+      </p>
+      <p className="figure-name">{label}</p>
+      <p className={`figure-delta${delta?.tone ? ` ${delta.tone}` : ''}`}>{delta?.text}</p>
     </div>
   );
 }
 
-function Tiles({ sessions }: { sessions: HistorySession[] }) {
+function Figures({ sessions }: { sessions: HistorySession[] }) {
   const completed = sessions.filter((s) => s.completed).length;
   const spoken = sessions.reduce((a, s) => a + s.spoken_turns, 0);
   const words = sessions.reduce((a, s) => a + s.words, 0);
-  const speed = latestWithDelta(
-    sessions.map((s) => s.wpm_speaking),
-    false,
-  );
-  const pauses = latestWithDelta(
-    sessions.map((s) => s.pauses_per_100_words),
-    true,
-  );
-  const shadow = latestWithDelta(
-    sessions.map((s) => s.shadow_accuracy),
-    false,
-  );
   return (
-    <section className="tiles" aria-label="Tóm tắt">
-      <Tile label="Buổi tập" value={`${sessions.length}`} delta={{ text: `${completed} buổi hoàn thành đủ câu hỏi` }} />
-      <Tile label="Lượt nói bằng giọng" value={`${spoken}`} delta={{ text: `${words} từ đã nói` }} />
-      <Tile label="Tốc độ khi nói, buổi gần nhất" value={fmtNum(speed.value)} unit="từ/phút" delta={speed.delta} />
-      <Tile label="Ngắt dài / 100 từ, buổi gần nhất" value={fmtNum(pauses.value)} delta={pauses.delta} />
-      <Tile
-        label="Đọc đúng khi nói lại, buổi gần nhất"
-        value={fmtNum(shadow.value)}
-        unit="%"
-        delta={shadow.value == null ? { text: 'Chưa có lần nói lại câu mẫu nào' } : shadow.delta}
-      />
+    <section className="figures" aria-label="Tóm tắt">
+      <Figure label="buổi tập" value={`${sessions.length}`} delta={{ text: `${completed} buổi làm đủ câu hỏi` }} />
+      <Figure label="lượt nói bằng giọng" value={`${spoken}`} delta={{ text: `${words} từ đã nói` }} />
     </section>
   );
 }
 
-type TableProps = {
+/** One measure: its latest value, the change since the first session, and the line over all sessions. */
+function Trend({
+  sessions,
+  field,
+  title,
+  text,
+  unit,
+  lowerIsBetter = false,
+  max,
+  none,
+}: {
+  sessions: HistorySession[];
+  field: 'wpm_speaking' | 'pauses_per_100_words' | 'shadow_accuracy';
+  title: string;
+  text: string;
+  unit: string;
+  lowerIsBetter?: boolean;
+  max?: number;
+  none?: string;
+}) {
+  const { value, delta } = latestWithDelta(
+    sessions.map((s) => s[field]),
+    lowerIsBetter,
+  );
+  return (
+    <figure className="trend">
+      <figcaption>
+        <h2>{title}</h2>
+        <Figure
+          label={text}
+          value={fmtNum(value)}
+          unit={value == null ? '' : unit}
+          delta={value == null && none ? { text: none } : delta}
+        />
+      </figcaption>
+      <LineChart sessions={sessions} field={field} unit={unit} max={max} />
+    </figure>
+  );
+}
+
+type ListProps = {
   sessions: HistorySession[];
   openId: number | null;
   onOpen: (s: HistorySession) => void;
   onDelete: (s: HistorySession) => void;
 };
 
-function SessionsTable({ sessions, openId, onOpen, onDelete }: TableProps) {
+function sessionLine(s: HistorySession): string {
+  const parts = [
+    `${s.spoken_turns}/${s.turns} lượt nói bằng giọng`,
+    `${fmtNum(s.wpm_speaking)} từ/phút khi nói`,
+    `${fmtNum(s.pauses_per_100_words)} ngắt dài / 100 từ`,
+    `${s.phrases_used}/${s.phrase_total} mẫu câu`,
+  ];
+  if (s.shadow_accuracy != null) parts.push(`nói lại đúng ${s.shadow_accuracy}% (${s.shadow_attempts} lần)`);
+  return parts.join(', ');
+}
+
+function Sessions({ sessions, openId, onOpen, onDelete }: ListProps) {
   return (
-    <section className="card table-card">
+    <section>
       <h2>Các buổi tập</h2>
-      <div className="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">Thời gian</th>
-              <th scope="col">Bài</th>
-              <th scope="col" className="num">
-                Lượt nói
-              </th>
-              <th scope="col" className="num">
-                Từ/phút khi nói
-              </th>
-              <th scope="col" className="num">
-                Ngắt / 100 từ
-              </th>
-              <th scope="col" className="num">
-                Mẫu câu
-              </th>
-              <th scope="col" className="num">
-                Nói lại
-              </th>
-              <th scope="col">Trạng thái</th>
-              <th scope="col">
-                <span className="sr-only">Câu trả lời và ghi âm</span>
-              </th>
-              <th scope="col">
-                <span className="sr-only">Xóa</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {[...sessions].reverse().map((s) => (
-              <tr key={s.id} className={s.id === openId ? 'selected' : undefined}>
-                <td>{fmtDate(s.started_at)}</td>
-                <td>{s.unit_title}</td>
-                <td className="num">
-                  {s.spoken_turns}/{s.turns}
-                </td>
-                <td className="num">{fmtNum(s.wpm_speaking)}</td>
-                <td className="num">{fmtNum(s.pauses_per_100_words)}</td>
-                <td className="num">
-                  {s.phrases_used}/{s.phrase_total}
-                </td>
-                <td className="num">
-                  {s.shadow_accuracy == null ? '–' : `${s.shadow_accuracy}% · ${s.shadow_attempts} lần`}
-                </td>
-                <td>
-                  <Chip tone={s.completed ? 'success' : ''}>{s.completed ? 'Hoàn thành' : 'Dở dang'}</Chip>
-                </td>
-                <td>
-                  <button
-                    className="btn btn-sm"
-                    aria-pressed={s.id === openId}
-                    aria-label={`Xem câu trả lời và nghe lại buổi ${fmtDate(s.started_at)}`}
-                    onClick={() => onOpen(s)}
-                  >
-                    Xem
-                  </button>
-                </td>
-                <td>
-                  <button
-                    className="btn btn-ghost"
-                    aria-label={`Xóa buổi tập ${fmtDate(s.started_at)}`}
-                    onClick={() => onDelete(s)}
-                  >
-                    <TrashIcon />
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <ul className="sessions">
+        {[...sessions].reverse().map((s) => (
+          <li key={s.id} className={s.id === openId ? 'open' : undefined}>
+            <div className="session-row">
+              <button className="session-open" aria-expanded={s.id === openId} onClick={() => onOpen(s)}>
+                <span className="row-date">{fmtDate(s.started_at)}</span>
+                <span className="row-main">
+                  <span className="row-title" lang="en">
+                    {s.unit_title}
+                  </span>
+                  <span className="muted small">{sessionLine(s)}</span>
+                </span>
+                <Chip tone={s.completed ? 'success' : ''}>{s.completed ? 'Hoàn thành' : 'Dở dang'}</Chip>
+                <ChevronIcon size={20} />
+              </button>
+              <button
+                className="icon-btn"
+                aria-label={`Xóa buổi tập ${fmtDate(s.started_at)}`}
+                title="Xóa buổi tập"
+                onClick={() => onDelete(s)}
+              >
+                <TrashIcon size={18} />
+              </button>
+            </div>
+            {s.id === openId && <SessionDetail session={s} />}
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }
@@ -168,7 +153,6 @@ export function HistoryPage() {
   };
 
   const sessions = data?.sessions ?? [];
-  const open = sessions.find((s) => s.id === openId);
   const message = !data
     ? null
     : !data.enabled
@@ -180,8 +164,8 @@ export function HistoryPage() {
   return (
     <>
       <AppBar />
-      <main className="page">
-        <div className="page-head">
+      <main className="page history">
+        <div>
           <h1>Tiến bộ luyện nói</h1>
           <p className="lead">
             Tính trên các lượt trả lời bằng giọng nói, máy nghe rõ. Tốc độ chỉ tính câu từ 10 từ trở lên.
@@ -189,45 +173,47 @@ export function HistoryPage() {
         </div>
 
         {!data && <LoadState error={error} onRetry={retry} cards={3} />}
-        {message && <p className="card empty">{message}</p>}
+        {message && <p>{message}</p>}
 
         {!message && sessions.length > 0 && (
-          <div id="content">
-            <Tiles sessions={sessions} />
-            <section className="charts">
-              <figure className="card chart-card">
-                <figcaption>
-                  <h2>Tốc độ khi nói</h2>
-                  <p>Từ/phút, trung bình mỗi buổi. Cao hơn là trôi chảy hơn.</p>
-                </figcaption>
-                <LineChart sessions={sessions} field="wpm_speaking" unit="từ/phút" />
-              </figure>
-              <figure className="card chart-card">
-                <figcaption>
-                  <h2>Ngắt dài trên 100 từ</h2>
-                  <p>Số lần dừng quá 0,7 giây. Thấp hơn là tốt hơn.</p>
-                </figcaption>
-                <LineChart sessions={sessions} field="pauses_per_100_words" unit="lần / 100 từ" />
-              </figure>
-              <figure className="card chart-card">
-                <figcaption>
-                  <h2>Đọc đúng khi nói lại câu mẫu</h2>
-                  <p>% từ máy nghe đúng, gộp mọi lần nói lại trong buổi. Cao hơn là phát âm rõ hơn.</p>
-                </figcaption>
-                <LineChart sessions={sessions} field="shadow_accuracy" unit="%" max={100} />
-              </figure>
+          <>
+            <Figures sessions={sessions} />
+            <section className="trends">
+              <Trend
+                sessions={sessions}
+                field="wpm_speaking"
+                title="Tốc độ khi nói"
+                text="Buổi gần nhất. Cao hơn là trôi chảy hơn."
+                unit="từ/phút"
+              />
+              <Trend
+                sessions={sessions}
+                field="pauses_per_100_words"
+                title="Ngắt dài"
+                text="Số lần dừng quá 0,7 giây, buổi gần nhất. Thấp hơn là tốt hơn."
+                unit="lần / 100 từ"
+                lowerIsBetter
+              />
+              <Trend
+                sessions={sessions}
+                field="shadow_accuracy"
+                title="Đọc đúng câu mẫu"
+                text="Từ máy nghe đúng khi nói lại, buổi gần nhất. Cao hơn là phát âm rõ hơn."
+                unit="%"
+                max={100}
+                none="Chưa có lần nói lại câu mẫu nào"
+              />
             </section>
-            <SessionsTable
+            <Sessions
               sessions={sessions}
               openId={openId}
               onOpen={(s) => setOpenId((id) => (id === s.id ? null : s.id))}
               onDelete={onDelete}
             />
-            {open && <SessionDetail session={open} onClose={() => setOpenId(null)} />}
-          </div>
+          </>
         )}
         {admin && (
-          <p className="history-foot">
+          <p className="muted small">
             Máy nghe sai nhiều từ bạn nói đúng? Đo lại độ chính xác nhận dạng ở trang{' '}
             <Link to="/bench">Đo nhận dạng</Link>.
           </p>

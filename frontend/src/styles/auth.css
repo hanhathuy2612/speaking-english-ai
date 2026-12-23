@@ -1,164 +1,167 @@
 /* Login, sign-up and email link pages (features/auth), and the shared form fields. */
 .auth {
-  min-height: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 20px;
-  padding: 32px 16px 48px;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
 }
-
+.auth .them,
+.auth .you {
+  padding: 48px;
+}
+.auth .them {
+  justify-content: space-between;
+}
 .auth-brand {
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 17px;
-  font-weight: 650;
+  font-weight: 700;
 }
-
-.auth-card {
+.auth-line {
+  max-width: 14ch;
+  font-size: 48px;
+  line-height: 1.15;
+}
+.auth-form-side {
   width: 100%;
-  max-width: 400px;
-  padding: 24px;
+  max-width: 420px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.auth h1 {
+  font-size: 30px;
+}
+.auth-form {
   display: flex;
   flex-direction: column;
   gap: 16px;
 }
-
-.auth-card h1 {
-  font-size: 20px;
-  font-weight: 650;
+.auth .auth-submit {
+  flex: none;
+  min-height: 60px;
 }
-
-.auth-form {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.auth-submit {
-  width: 100%;
-  justify-content: center;
-  height: 40px;
-}
-
 .auth-links {
   display: flex;
-  justify-content: space-between;
-  gap: 12px;
   flex-wrap: wrap;
-  font-size: 14px;
+  justify-content: space-between;
+  gap: 4px 16px;
 }
-
-.auth-note {
-  color: var(--text-2);
-  font-size: 14px;
+.auth .you a {
+  display: inline-block;
+  padding: 6px 0;
+  color: inherit;
+  font-weight: 600;
 }
-
-.auth a,
-.account a {
-  color: var(--primary);
+.auth .auth-links .auth-note {
+  padding: 6px 0;
+}
+@media (max-width: 760px) {
+  .auth {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 1fr auto;
+  }
+  .auth .them,
+  .auth .you {
+    padding: 24px 24px 28px;
+  }
+  .auth .them {
+    gap: 20px;
+    padding-top: max(24px, env(safe-area-inset-top));
+  }
+  .auth-line {
+    font-size: 34px;
+  }
+  .auth-form-side {
+    max-width: none;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
 }
 
 /* ----- Form fields (also used by /account and /admin) ----- */
 .field {
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 6px;
-  min-width: 0;
 }
-
 .field-label {
-  font-size: 13px;
   font-weight: 600;
-  color: var(--text-2);
 }
-
 .field-input {
   width: 100%;
   min-width: 0;
-  height: 40px;
-  padding: 0 12px;
-  border: 1px solid var(--border-strong);
+  height: 48px;
+  padding: 0 14px;
+  border: 1.5px solid var(--border-strong);
   border-radius: var(--radius);
-  background: var(--surface);
+  background: var(--bg);
+  color: var(--text);
 }
-
+.you.live .field-input {
+  border-color: var(--on-you);
+}
 textarea.field-input {
   height: auto;
-  min-height: 64px;
-  padding: 8px 12px;
+  min-height: 76px;
+  padding: 10px 14px;
   line-height: 1.5;
   resize: vertical;
-  font: inherit;
-  color: inherit;
 }
-
 select.field-input {
   padding-right: 8px;
 }
-
 .field-hint {
-  font-size: 13px;
-  color: var(--text-3);
+  font-size: 14px;
+  color: var(--text-2);
 }
-
-.form-error {
-  padding: 10px 12px;
+.you.live .field-hint {
+  color: inherit;
+}
+.form-error,
+.form-ok {
+  padding: 12px 16px;
   border-radius: var(--radius);
   background: var(--danger-soft);
   color: var(--danger);
-  font-size: 14px;
+  font-weight: 500;
 }
-
 .form-ok {
-  padding: 10px 12px;
-  border-radius: var(--radius);
   background: var(--success-soft);
   color: var(--success);
-  font-size: 14px;
 }
 
 /* ----- /account ----- */
-.account {
-  max-width: 640px;
-  margin: 0 auto;
-  padding: 28px 16px 48px;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
+.page.account {
+  max-width: 720px;
 }
-
-.account h1 {
-  font-size: 22px;
-  font-weight: 650;
-}
-
-.account-card {
-  padding: 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.account-card h2 {
-  font-size: 16px;
-  font-weight: 650;
-}
-
 .account-info {
   margin: 0;
-  display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
-  gap: 8px 16px;
 }
-
+.account-info > div {
+  display: flex;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+.account-info > div:last-child {
+  border-bottom: 0;
+}
 .account-info dt {
+  flex: none;
+  width: 110px;
   color: var(--text-2);
 }
-
 .account-info dd {
   margin: 0;
+  min-width: 0;
+  font-weight: 600;
   overflow-wrap: anywhere;
+}
+.account-form {
+  max-width: 420px;
+}
+.account-logout {
+  align-self: flex-start;
 }

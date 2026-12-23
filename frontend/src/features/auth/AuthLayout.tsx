@@ -1,21 +1,27 @@
 import * as React from 'react';
 import { ReactNode } from 'react';
-import { ChatIcon } from '../../components/Icons';
+import { BrandMark } from '../../components/AppBar';
 import '../../styles/auth.css';
 
-/** Centered card used by the pages shown before login (and by the email link pages). */
+/** Pages shown before login (and the email link pages): the two fields, the form on the learner's side. */
 export function AuthLayout({ title, children }: { title: string; children: ReactNode }) {
   return (
     <main className="auth">
-      <div className="auth-brand">
-        <span className="brand-mark" aria-hidden>
-          <ChatIcon />
-        </span>
-        <span>Phòng tập nói</span>
-      </div>
-      <section className="card auth-card">
-        <h1>{title}</h1>
-        {children}
+      <section className="them live">
+        <p className="auth-brand">
+          <BrandMark />
+          Phòng tập nói
+        </p>
+        <p className="auth-line" lang="en">
+          What did you work on yesterday?
+        </p>
+        <p className="soft">AI hỏi, bạn nói. Mỗi câu trả lời có một cách nói tự nhiên hơn để tập lại.</p>
+      </section>
+      <section className="you live">
+        <div className="auth-form-side">
+          <h1>{title}</h1>
+          {children}
+        </div>
       </section>
     </main>
   );

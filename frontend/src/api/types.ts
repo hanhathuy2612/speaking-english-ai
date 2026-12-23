@@ -6,7 +6,11 @@ export type Speech = {
   wpm_speaking: number | null;
   long_pauses: number;
   low_conf: string[];
+  beats?: Beat[]; // absent in a session a server of an earlier version is still holding
 };
+
+/** [start, end] of one word, in seconds from the first word (components/Rhythm.tsx). */
+export type Beat = [number, number];
 
 export type UnclearReason = 'not_english' | 'low_confidence';
 
@@ -212,6 +216,7 @@ export type TalkMeasure = {
   hesitations: number;
   hesitations_per_100: number | null;
   measurable: boolean;
+  beats: Beat[];
 };
 
 export type RetryResult = TalkMeasure & {
@@ -258,6 +263,7 @@ export type CheckReport = {
   hesitations_per_100: number | null;
   not_english: boolean;
   measurable: boolean; // at least 30 s of English, so speed and hesitation are judged
+  beats: Beat[];
   criteria: CheckCriterion[];
   passed: number;
   id: number | null; // the stored check, to learn from it
@@ -344,7 +350,7 @@ export type FluencyRound = {
   not_english: boolean;
 };
 
-export type FluencyResult = FluencyRound & { run: string; measurable: boolean };
+export type FluencyResult = FluencyRound & { run: string; measurable: boolean; beats: Beat[] };
 
 export type FluencyRun = {
   run: string;

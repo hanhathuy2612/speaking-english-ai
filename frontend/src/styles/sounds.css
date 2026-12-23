@@ -1,213 +1,149 @@
-/* Pronunciation drills page (/sounds). */
-.sounds {
-  max-width: 960px;
-  margin: 0 auto;
-  padding: 28px 20px 48px;
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-}
-.sounds h1 {
-  font-size: 22px;
-  font-weight: 650;
-}
-.sounds-lead {
-  margin-top: 6px;
-  max-width: 72ch;
-  color: var(--text-2);
-}
+/* Pronunciation drills (/sounds): the sound groups on the left, one sentence and the learner's field. */
 .sounds-recent {
-  margin-top: 10px;
-  font-size: 13.5px;
-  color: var(--text-2);
-  font-variant-numeric: tabular-nums;
+  margin-top: 8px;
 }
-.sounds-note {
-  padding: 12px 16px;
-  color: var(--warning);
+.sounds-split {
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
+  gap: 32px;
+  align-items: start;
 }
-
-/* ----- Set picker ----- */
-.set-grid {
+.set-list {
   list-style: none;
   margin: 0;
   padding: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
-  gap: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
-.set-card {
+.set-btn {
   width: 100%;
   height: 100%;
+  min-height: 60px;
+  padding: 12px 14px;
+  border: 0;
+  border-radius: 14px;
+  background: none;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 6px;
-  padding: 12px 14px;
+  gap: 4px;
   text-align: left;
-  font: inherit;
-  color: inherit;
 }
-.set-card:hover {
-  border-color: var(--border-strong);
+.set-btn > .small {
+  color: var(--text-2);
 }
-.set-card.active {
-  border-color: var(--primary);
-  box-shadow: 0 0 0 1px var(--primary);
+.set-btn:hover {
+  background: var(--surface);
 }
-.set-title {
-  font-weight: 650;
+.set-btn[aria-pressed='true'] {
+  background: var(--primary-soft);
+  color: var(--primary);
 }
-.set-card .chip {
-  max-width: 100%;
-  height: auto;
-  min-height: 26px;
-  padding: 3px 10px;
-  white-space: normal; /* "Đúng 71% từ trọng tâm" wraps on a phone instead of overflowing */
-  line-height: 1.35;
+.set-btn .chips {
+  gap: 6px;
 }
-.set-measured {
-  flex: 1;
-  font-size: 12.5px;
-  color: var(--text-3);
+.set-btn[aria-pressed='true'] .chip:not(.chip-warning, .chip-success) {
+  background: var(--bg);
 }
-
-/* ----- Drill ----- */
 .drill {
-  padding: 20px;
+  min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 20px;
 }
 .drill-head {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 8px;
+  gap: 12px;
 }
-.drill-head h2 {
-  font-size: 16px;
-  font-weight: 650;
-}
-.drill-count {
-  color: var(--text-3);
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
-}
-.drill-tip {
-  padding: 10px 12px;
-  border-radius: var(--radius);
-  background: var(--surface-2);
-  color: var(--text-2);
-  font-size: 13.5px;
-}
-.drill-sentence {
-  font-size: 21px;
-  line-height: 1.5;
-}
-.drill-sentence .focus {
-  font-weight: 700;
-  color: var(--primary);
-}
-.drill-listen,
-.drill-meta,
-.drill-nav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.drill-mic {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  padding-top: 14px;
-  border-top: 1px solid var(--border);
-}
-.drill-result {
-  padding: 12px;
-  border-radius: var(--radius);
-  border: 1px solid var(--border);
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-.drill-heard {
-  font-size: 13px;
-  color: var(--text-2);
-}
-.drill-empty {
-  color: var(--text-2);
-}
-.drill-nav {
-  justify-content: flex-end;
-}
-
-@media (max-width: 560px) {
-  .sounds {
-    padding: 20px 16px 40px;
-  }
-  .set-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr)); /* minmax(0): a long chip cannot widen a column */
-  }
-  .drill {
-    padding: 16px;
-  }
-  .drill-sentence {
-    font-size: 18px;
-  }
-}
-
-/* ----- Best reading of each sentence (docs/features/pronunciation-drills.md) ----- */
 .drill-dots {
+  list-style: none;
+  margin: 0;
+  padding: 0;
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
 }
 .drill-dot {
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  border-radius: 999px;
-  border: 1px solid var(--border-strong);
-  background: var(--surface);
-  color: var(--text-2);
-  font-size: 13px;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--bg);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 .drill-dot.success {
-  border-color: transparent;
   background: var(--success-soft);
   color: var(--success);
 }
 .drill-dot.warning {
-  border-color: transparent;
   background: var(--warning-soft);
-  color: var(--warning);
 }
 .drill-dot.on {
-  box-shadow: 0 0 0 2px var(--primary);
+  background: var(--them);
+  color: var(--on-them);
+}
+.drill-sentence {
+  font-size: 32px;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+.drill-sentence .focus {
+  font-weight: 700;
+}
+.drill .box .word-diff {
+  font-size: 30px;
+}
+.drill-result {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 .drill-result-head {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 4px 10px;
+  gap: 4px 12px;
 }
-.drill-best-label {
-  font-size: 13px;
-  font-weight: 650;
-  color: var(--primary);
+.drill-prev {
+  margin-left: auto;
 }
-.drill-best-note {
-  font-size: 13px;
-  color: var(--text-3);
+@media (max-width: 1060px) {
+  .sounds-split {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+  .set-list {
+    flex-direction: row;
+    gap: 8px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+  }
+  .set-list > li {
+    flex: none;
+    width: 230px;
+  }
 }
-.set-stats {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+@media (max-width: 760px) {
+  .set-list {
+    margin: 0 -20px;
+    padding: 0 12px 4px;
+  }
+  .drill-sentence,
+  .drill .box .word-diff {
+    font-size: 25px;
+  }
+  .drill-dots {
+    gap: 4px;
+  }
+  .drill-dots > li {
+    flex: 1 1 36px;
+    max-width: 48px;
+  }
+  .drill-dot {
+    width: 100%;
+  }
 }

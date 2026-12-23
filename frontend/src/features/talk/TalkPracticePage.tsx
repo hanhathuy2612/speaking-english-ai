@@ -6,14 +6,14 @@ import { AppBar } from '../../components/AppBar';
 import { LoadState } from '../../components/LoadState';
 import { Recorder } from '../../components/Recorder';
 import { ReplayButton } from '../../components/ReplayButton';
-import { Chip, type Status } from '../../components/ui';
+import { LongRhythm } from '../../components/Rhythm';
+import type { Status } from '../../components/ui';
 import { useLoad } from '../../hooks/useLoad';
 import { useRecordings } from '../../hooks/useRecordings';
 import { fmtClock } from '../../lib/check';
-import { fmtDate, fmtNum } from '../../lib/format';
 import type { WithAudio } from '../../lib/replay';
 import { nextPrompt } from '../../lib/talks';
-import { CompareRows, FrameList, StuckList, useTalkRecorder } from './TalkParts';
+import { CompareRows, FrameList, Heard, StuckList, TalkRow, useTalkRecorder } from './TalkParts';
 import '../../styles/check.css';
 
 const GOAL = 120;
@@ -72,7 +72,7 @@ export function TalkPracticePage() {
     return (
       <>
         <AppBar />
-        <main className="check">
+        <main className="page narrow check">
           <LoadState error={error} onRetry={retry} />
         </main>
       </>
@@ -84,49 +84,50 @@ export function TalkPracticePage() {
   return (
     <>
       <AppBar />
-      <main className="check">
-        <div className="check-head">
-          <p className="eyebrow">Luyện nói 2 phút</p>
-          <h1>{talk.title_vi}</h1>
-          <p className="check-lead">
+      <main className="page narrow check">
+        <div>
+          <h1>Luyện nói 2 phút: {talk.title_vi.toLowerCase()}</h1>
+          <p className="lead">
             Nói 2 phút theo dàn ý bên dưới. Đây là đề luyện, không phải đề kiểm tra: kết quả chỉ để bạn so với lần
             trước, không tính vào bài kiểm tra hay lộ trình. <Link to={`/talk/${talk.id}`}>Học lại bài giảng</Link>
           </p>
         </div>
 
-        <section className="card check-task">
-          <div className="check-task-head">
-            <p className="eyebrow">Đề luyện</p>
-            <button
-              className="btn btn-ghost btn-sm"
-              disabled={busy}
-              onClick={() => {
-                setResult(null);
-                setFailed(null); // it answered the old prompt
-                setPromptId(
-                  nextPrompt(
-                    talk.practice,
-                    talk.attempts.map((a) => a.prompt_id),
-                    promptId,
-                  ).id,
-                );
-              }}
-            >
-              Đổi đề
-            </button>
+        <section className="box">
+          <div className="box-in">
+            <div className="prompt-head">
+              <b>Đề luyện</b>
+              <button
+                className="btn btn-ghost"
+                disabled={busy}
+                onClick={() => {
+                  setResult(null);
+                  setFailed(null); // it answered the old prompt
+                  setPromptId(
+                    nextPrompt(
+                      talk.practice,
+                      talk.attempts.map((a) => a.prompt_id),
+                      promptId,
+                    ).id,
+                  );
+                }}
+              >
+                Đổi đề
+              </button>
+            </div>
+            <p className="prompt" lang="en">
+              {prompt.text}
+            </p>
+            <p className="muted">{prompt.hint}</p>
+            <FrameList steps={result ? result.steps : talk.frame} />
           </div>
-          <p className="check-prompt" lang="en">
-            {prompt.text}
-          </p>
-          <p className="check-hint">{prompt.hint}</p>
-          <FrameList steps={result ? result.steps : talk.frame} />
           <Recorder
             recording={mic.recording}
             disabled={scoring}
             elapsed={elapsed}
             goal={GOAL}
-            goalLabel={`mục tiêu ${fmtClock(GOAL)}`}
-            status={status.text ? status : { text: 'Bấm nút micro để bắt đầu, bấm lần nữa khi nói xong.', state: '' }}
+            goalLabel={`Mục tiêu ${fmtClock(GOAL)}.`}
+            status={status.text ? status : { text: 'Đi lần lượt theo dàn ý', state: '' }}
             onToggle={() => {
               if (!mic.recording) setResult(null);
               mic.toggle();
@@ -136,70 +137,39 @@ export function TalkPracticePage() {
         </section>
 
         {result && (
-          <section className="card check-result" aria-live="polite">
-            <div className="check-result-head">
-              <h2>Kết quả</h2>
-              <Chip tone={result.steps.every((s) => s.done) ? 'success' : ''}>
-                Đủ {result.steps.filter((s) => s.done).length}/{result.steps.length} bước dàn ý
-              </Chip>
-            </div>
+          <section className="check-part" aria-live="polite">
+            <h2 className="check-title">
+              Đủ {result.steps.filter((s) => s.done).length}/{result.steps.length} bước dàn ý
+            </h2>
             {!result.measurable && (
               <p className="check-warn">
                 Cần nói ít nhất 30 giây bằng tiếng Anh thì app mới tính tốc độ và ngập ngừng.
               </p>
             )}
+            <LongRhythm beats={result.beats} />
             <CompareRows now={result} before={result.previous} beforeLabel="lần trước" />
-            <h3 className="talk-h3">Chỗ bạn ngập ngừng giữa câu</h3>
-            <StuckList points={result.stuck} />
-            <details className="check-text">
-              <summary>Máy nghe được ({result.words} từ)</summary>
-              <p>{result.text || '(không nghe được gì)'}</p>
-            </details>
-            <div className="check-actions">
-              <ReplayButton src={result.audio} label="Nghe lại bài nói" />
+            <ReplayButton src={result.audio} label="Nghe lại bài nói" />
+            <div>
+              <h3>Chỗ bạn ngập ngừng giữa câu</h3>
+              <StuckList points={result.stuck} />
             </div>
+            <Heard words={result.words} text={result.text} />
           </section>
         )}
 
         {talk.attempts.length > 0 && (
-          <section className="card table-card">
+          <section>
             <h2>Các lần luyện</h2>
-            <div className="table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th scope="col">Thời gian</th>
-                    <th scope="col">Đề</th>
-                    <th scope="col" className="num">
-                      Thời lượng
-                    </th>
-                    <th scope="col" className="num">
-                      Từ/phút
-                    </th>
-                    <th scope="col" className="num">
-                      Ngập ngừng / 100 từ
-                    </th>
-                    <th scope="col" className="num">
-                      Dàn ý
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {[...talk.attempts].reverse().map((a) => (
-                    <tr key={a.id}>
-                      <td>{fmtDate(a.created_at)}</td>
-                      <td className="check-prompt-cell">{a.prompt}</td>
-                      <td className="num">{fmtClock(a.duration_s)}</td>
-                      <td className="num">{fmtNum(a.wpm_speaking)}</td>
-                      <td className="num">{fmtNum(a.hesitations_per_100)}</td>
-                      <td className="num">
-                        {a.steps_done}/{a.steps_total}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <ul className="rows">
+              {[...talk.attempts].reverse().map((a) => (
+                <TalkRow
+                  key={a.id}
+                  t={a}
+                  result={`${a.steps_done}/${a.steps_total} bước`}
+                  all={a.steps_done === a.steps_total}
+                />
+              ))}
+            </ul>
           </section>
         )}
       </main>

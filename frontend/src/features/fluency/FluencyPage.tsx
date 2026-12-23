@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, postAudio } from '../../api/http';
-import type { FluencyResult, FluencyRound, FluencyRun, FluencyState } from '../../api/types';
+import type { FluencyResult, FluencyRun, FluencyState } from '../../api/types';
 import { AppBar } from '../../components/AppBar';
 import { Lead } from '../../components/Lead';
 import { LoadState } from '../../components/LoadState';
 import { Recorder } from '../../components/Recorder';
 import type { Status } from '../../components/ui';
 import { ReplayButton } from '../../components/ReplayButton';
+import { Rhythm } from '../../components/Rhythm';
 import { useLoad } from '../../hooks/useLoad';
 import { useMic } from '../../hooks/useMic';
 import { useRecordings } from '../../hooks/useRecordings';
@@ -14,6 +15,7 @@ import { fmtClock } from '../../lib/check';
 import { roundDelta } from '../../lib/fluency';
 import { fmtDate, fmtNum } from '../../lib/format';
 import type { WithAudio } from '../../lib/replay';
+import '../../styles/talk.css';
 import '../../styles/fluency.css';
 
 const ROUND_TIPS = [
@@ -22,53 +24,47 @@ const ROUND_TIPS = [
   'Lần cuối: vẫn đủ ý, nói liền một mạch. Những câu đã nói hai lần giờ sẽ ra nhanh hơn.',
 ];
 
-function RoundsTable({ rounds, limits }: { rounds: WithAudio<FluencyRound>[]; limits: number[] }) {
+/** The three rounds as boxes as long as their time limits: each fills up with what was said. */
+function Rounds({ rounds, limits, now }: { rounds: WithAudio<FluencyResult>[]; limits: number[]; now: number | null }) {
   const speed = roundDelta(rounds, 'wpm_speaking');
   const pauses = roundDelta(rounds, 'hesitations_per_100');
   return (
-    <div className="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th scope="col">Lần</th>
-            <th scope="col" className="num">
-              Thời lượng
-            </th>
-            <th scope="col" className="num">
-              Từ/phút khi nói
-            </th>
-            <th scope="col" className="num">
-              Ngập ngừng / 100 từ
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {rounds.map((r) => (
-            <tr key={r.round}>
-              <td>
-                <span className="round-cell">
-                  {r.round} <span className="muted">(tối đa {fmtClock(limits[r.round - 1])})</span>
-                  <ReplayButton src={r.audio} label="Nghe" />
-                </span>
-              </td>
-              <td className="num">{fmtClock(r.duration_s)}</td>
-              <td className="num">{fmtNum(r.wpm_speaking)}</td>
-              <td className="num">{fmtNum(r.hesitations_per_100)}</td>
-            </tr>
-          ))}
-        </tbody>
-        {(speed || pauses) && (
-          <tfoot>
-            <tr>
-              <th scope="row" colSpan={2}>
-                Thay đổi
-              </th>
-              <td className={`num ${speed?.tone ?? ''}`}>{speed?.text ?? '–'}</td>
-              <td className={`num ${pauses?.tone ?? ''}`}>{pauses?.text ?? '–'}</td>
-            </tr>
-          </tfoot>
-        )}
-      </table>
+    <div className="rounds">
+      <ol aria-label="Ba lần kể">
+        {limits.map((l, i) => {
+          const r = rounds[i];
+          return (
+            <li key={l} aria-current={i === now ? 'step' : undefined}>
+              <div className="round-head">
+                <b>
+                  Lần {i + 1}, {l / 60} phút
+                </b>
+                {r && (
+                  <span className="muted small">
+                    {fmtClock(r.duration_s)}, {fmtNum(r.wpm_speaking)} từ/phút khi nói, {fmtNum(r.hesitations_per_100)}{' '}
+                    ngập ngừng / 100 từ
+                  </span>
+                )}
+              </div>
+              <div className="round-row">
+                <div className="round-box" style={{ width: `${(l / limits[0]) * 100}%` }}>
+                  {r && <Rhythm beats={r.beats} span={l} long />}
+                </div>
+              </div>
+              {r && <ReplayButton src={r.audio} label={`Nghe lại lần ${i + 1}`} />}
+            </li>
+          );
+        })}
+      </ol>
+      {rounds.length > 0 && (
+        <p className="strip-note">Mỗi khối là một đoạn nói liền. Khoảng trống là lúc bạn dừng quá 0,7 giây.</p>
+      )}
+      {(speed || pauses) && (
+        <p>
+          Từ/phút khi nói: <b className={speed?.tone}>{speed?.text ?? 'chưa so được'}</b>. Ngập ngừng / 100 từ:{' '}
+          <b className={pauses?.tone}>{pauses?.text ?? 'chưa so được'}</b>.
+        </p>
+      )}
     </div>
   );
 }
@@ -78,34 +74,24 @@ function Past({ runs }: { runs: FluencyRun[] }) {
   if (!done.length) return null;
   const arrow = (vals: (number | null)[]) => vals.map(fmtNum).join(' → ');
   return (
-    <section className="card table-card">
+    <section>
       <h2>Các bài đã làm trọn</h2>
-      <div className="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">Thời gian</th>
-              <th scope="col">Đề</th>
-              <th scope="col" className="num">
-                Từ/phút khi nói (lần 1 → 3)
-              </th>
-              <th scope="col" className="num">
-                Ngập ngừng / 100 từ
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {[...done].reverse().map((r) => (
-              <tr key={r.run}>
-                <td>{fmtDate(r.created_at)}</td>
-                <td className="fluency-prompt-cell">{r.prompt}</td>
-                <td className="num">{arrow(r.rounds.map((x) => x.wpm_speaking))}</td>
-                <td className="num">{arrow(r.rounds.map((x) => x.hesitations_per_100))}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <ul className="rows">
+        {[...done].reverse().map((r) => (
+          <li key={r.run}>
+            <span className="row-date">{fmtDate(r.created_at)}</span>
+            <span className="row-main">
+              <span className="row-title" lang="en">
+                {r.prompt}
+              </span>
+              <span className="muted small">
+                Từ/phút khi nói: {arrow(r.rounds.map((x) => x.wpm_speaking))}. Ngập ngừng / 100 từ:{' '}
+                {arrow(r.rounds.map((x) => x.hesitations_per_100))}.
+              </span>
+            </span>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }
@@ -183,7 +169,7 @@ export function FluencyPage() {
     onRecording: () => {
       startedAt.current = Date.now();
       setElapsed(0);
-      setStatus({ text: 'Đang ghi âm… bấm lần nữa khi kể xong', state: 'recording' });
+      setStatus({ text: 'Đang ghi âm', state: 'recording' });
     },
     onRecorded: (blob) => void submit(blob),
     onTooShort: () => setStatus({ text: 'Ghi âm quá ngắn, hãy thử lại.', state: 'warn' }),
@@ -205,10 +191,10 @@ export function FluencyPage() {
   return (
     <>
       <AppBar />
-      <main className="fluency">
-        <div className="fluency-head">
+      <main className="page narrow fluency">
+        <div>
           <h1>Nói dài 4–3–2</h1>
-          <Lead className="fluency-lead" summary="Kể một chuyện ba lần: 4 phút, 3 phút, rồi 2 phút.">
+          <Lead summary="Kể một chuyện ba lần: 4 phút, 3 phút, rồi 2 phút.">
             Kể cùng một chuyện ba lần, thời gian giảm dần: 4 phút, 3 phút, rồi 2 phút. Lần sau bạn đã có sẵn ý và từ,
             nên sẽ nói nhanh hơn và ít ngập ngừng hơn. App đo từng lần bằng số, không dùng AI chấm. Đề ở đây khác đề của
             bài kiểm tra, để bài kiểm tra luôn là đề bạn chưa luyện.
@@ -216,85 +202,68 @@ export function FluencyPage() {
         </div>
 
         {!data && <LoadState error={error} onRetry={retry} />}
-        {data && !data.enabled && (
-          <p className="card fluency-note">Lịch sử đang tắt (DATABASE_URL để trống), kết quả sẽ không được lưu.</p>
-        )}
+        {data && !data.enabled && <p>Lịch sử đang tắt (DATABASE_URL để trống), kết quả sẽ không được lưu.</p>}
 
         {data && (
-          <section className="card fluency-task">
-            <div className="fluency-task-head">
-              <p className="eyebrow">Đề bài</p>
-              <button
-                className="btn btn-ghost btn-sm"
-                onClick={() => reset(data.prompt.id)}
-                disabled={busy || results.length > 0}
-                title={results.length ? 'Làm hết 3 lần với đề này trước' : undefined}
-              >
-                Đổi đề
-              </button>
-            </div>
-            <p className="fluency-prompt" lang="en">
-              {data.prompt.text}
-            </p>
-            <p className="fluency-hint">{data.prompt.hint}</p>
-
-            <ol className="round-steps" aria-label="Ba lần kể">
-              {limits.map((l, i) => (
-                <li
-                  key={l}
-                  className={i < results.length ? 'done' : i === results.length && !finished ? 'now' : ''}
-                  aria-current={i === results.length && !finished ? 'step' : undefined}
+          <section className="box">
+            <div className="box-in">
+              <div className="prompt-head">
+                <b>Đề bài</b>
+                <button
+                  className="btn btn-ghost"
+                  onClick={() => reset(data.prompt.id)}
+                  disabled={busy || results.length > 0}
+                  title={results.length ? 'Làm hết 3 lần với đề này trước' : undefined}
                 >
-                  Lần {i + 1} · {fmtClock(l)}
-                </li>
-              ))}
-            </ol>
-
+                  Đổi đề
+                </button>
+              </div>
+              <p className="prompt" lang="en">
+                {data.prompt.text}
+              </p>
+              <p className="muted">{data.prompt.hint}</p>
+              <Rounds rounds={results} limits={limits} now={finished ? null : results.length} />
+              {results.length > 0 && !busy && (
+                <button
+                  className="btn btn-ghost redo"
+                  onClick={() => {
+                    setResults((rs) => rs.slice(0, -1));
+                    setStatus({ text: '', state: '' });
+                  }}
+                >
+                  Làm lại lần {results.length}
+                </button>
+              )}
+              {!finished && (
+                <p>
+                  <b>Lần {round}:</b> {ROUND_TIPS[round - 1]}
+                </p>
+              )}
+            </div>
             {finished ? (
-              <div className="fluency-done">
+              <div className="you">
                 <p>
                   Xong cả ba lần. So lần 3 với lần 1: tốc độ nên tăng, ngập ngừng nên giảm. Làm thêm vài đề nữa, rồi làm
                   bài kiểm tra nói để xem phản xạ có chuyển sang đề mới không.
                 </p>
-                <button className="btn btn-primary" onClick={() => reset(data.prompt.id)}>
-                  Làm đề khác
-                </button>
+                <div className="mic-row">
+                  <button className="mic" onClick={() => reset(data.prompt.id)}>
+                    Làm đề khác
+                  </button>
+                </div>
               </div>
             ) : (
-              <>
-                <p className="round-tip">
-                  <strong>Lần {round}:</strong> {ROUND_TIPS[round - 1]}
-                </p>
-                <Recorder
-                  recording={mic.recording}
-                  disabled={scoring}
-                  elapsed={elapsed}
-                  goal={limit}
-                  goalLabel={`tối đa ${fmtClock(limit)}, tự dừng khi hết giờ`}
-                  status={
-                    status.text ? status : { text: 'Bấm nút micro để bắt đầu kể, bấm lần nữa khi xong.', state: '' }
-                  }
-                  onToggle={mic.toggle}
-                  onResend={failed && !busy ? () => void submit(failed) : undefined}
-                />
-              </>
-            )}
-
-            {results.length > 0 && (
-              <div className="fluency-results">
-                <RoundsTable rounds={results} limits={limits} />
-                {!busy && (
-                  <button
-                    className="btn btn-ghost btn-sm"
-                    onClick={() => {
-                      setResults((rs) => rs.slice(0, -1));
-                      setStatus({ text: '', state: '' });
-                    }}
-                  >
-                    Làm lại lần {results.length}
-                  </button>
-                )}
-              </div>
+              <Recorder
+                recording={mic.recording}
+                disabled={scoring}
+                elapsed={elapsed}
+                goal={limit}
+                goalLabel={`Tối đa ${fmtClock(limit)}, tự dừng khi hết giờ.`}
+                label={`Bắt đầu kể lần ${round}`}
+                status={status.text ? status : { text: `Lần ${round} trong ${limits.length}`, state: '' }}
+                onToggle={mic.toggle}
+                onResend={failed && !busy ? () => void submit(failed) : undefined}
+              />
             )}
           </section>
         )}

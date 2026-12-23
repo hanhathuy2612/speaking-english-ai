@@ -1,250 +1,272 @@
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useRef } from 'react';
 import { Link } from 'react-router';
-import type { SessionSummary, Speech, UnitStatus } from '../../api/types';
-import { CheckIcon, SpeakerIcon, UndoIcon } from '../../components/Icons';
+import type { SessionSummary, Speech, UnitInfo, UnitStatus } from '../../api/types';
+import { BookIcon, SpeakerIcon, UndoIcon } from '../../components/Icons';
 import { ReplayButton } from '../../components/ReplayButton';
-import { Chip, type Tone } from '../../components/ui';
+import { Rhythm } from '../../components/Rhythm';
+import { Chip } from '../../components/ui';
+import { beatsLength } from '../../lib/rhythm';
 import { unitLink } from '../../lib/roadmap';
+import { NoteText } from './CoachCard';
+import { Phrases } from './Sidebar';
 import type { ChatItem, InterviewState } from './useInterview';
 
-/** One short line ("15 từ · 121 từ/phút"); tap it for every number. */
-function SpeechChips({ speech }: { speech: Speech }) {
-  const [open, setOpen] = useState(false);
-  if (!speech?.words) return null;
-  const parts = [`${speech.words} từ`];
-  if (speech.wpm_speaking != null) parts.push(`${speech.wpm_speaking} từ/phút`);
-  if (speech.long_pauses > 0) parts.push(`${speech.long_pauses} lần ngắt dài`);
-  const details: string[] = [];
-  if (speech.wpm == null) details.push('Câu ngắn, chưa tính tốc độ');
+type Me = Extract<ChatItem, { kind: 'me' }>;
+type Ai = Extract<ChatItem, { kind: 'ai' }>;
+
+/** "15 từ, 121 từ/phút khi nói, 1 lần ngắt dài": the numbers under the strip. */
+function speechLine(s: Speech): string {
+  const parts = [`${s.words} từ`];
+  if (s.wpm_speaking == null) parts.push('câu ngắn, chưa tính tốc độ');
   else {
-    details.push(`Khi nói ${speech.wpm_speaking} từ/phút`);
-    // Only differs from the speaking rate when there were pauses.
-    if (speech.wpm !== speech.wpm_speaking) details.push(`Tính cả ngắt ${speech.wpm} từ/phút`);
+    // The rate with the pauses only differs when there were pauses.
+    const withPauses = s.wpm !== s.wpm_speaking ? ` (${s.wpm} nếu tính cả lúc ngắt)` : '';
+    parts.push(`${s.wpm_speaking} từ/phút khi nói${withPauses}`);
   }
-  details.push(`${speech.long_pauses} lần ngắt dài`);
-  return (
-    <>
-      <button
-        type="button"
-        className={`chip chip-btn${speech.long_pauses > 2 ? ' chip-warning' : ''}`}
-        aria-expanded={open}
-        onClick={() => setOpen((o) => !o)}
-      >
-        {parts.join(' · ')}
-      </button>
-      {speech.low_conf.length > 0 && <Chip tone="warning">Máy nghe chưa chắc: {speech.low_conf.join(', ')}</Chip>}
-      {open && details.map((d) => <Chip key={d}>{d}</Chip>)}
-    </>
-  );
+  parts.push(`${s.long_pauses} lần ngắt dài`);
+  return parts.join(', ');
 }
 
-function Message({
-  item,
-  partner,
-  onUndo,
-  onReplay,
-}: {
-  item: Extract<ChatItem, { kind: 'ai' | 'me' }>;
-  partner: string;
-  onUndo?: () => void;
-  onReplay?: (urls: string[]) => void;
-}) {
-  const me = item.kind === 'me';
+const MIN_SPAN = 12; // seconds a full-width strip stands for, unless an answer of this session was longer
+const spanOf = (items: ChatItem[]) =>
+  Math.max(MIN_SPAN, ...items.map((it) => (it.kind === 'me' ? beatsLength(it.speech?.beats ?? []) : 0)));
+
+function Asked({ item, partner, onReplay }: { item: Ai; partner: string; onReplay?: (urls: string[]) => void }) {
   return (
-    <div className={`msg ${item.kind}${me && item.unclear ? ' unclear' : ''}`}>
-      {!me && (
-        <div className="avatar" aria-hidden>
-          AI
-        </div>
+    <div className="asked">
+      <p className="who-them">{partner}</p>
+      <p lang="en">{item.text}</p>
+      {item.audio.length > 0 && (
+        <button
+          type="button"
+          className="icon-btn sm"
+          onClick={() => onReplay?.(item.audio)}
+          disabled={!onReplay}
+          aria-label={`Nghe lại lời ${partner.toLowerCase()}`}
+        >
+          <SpeakerIcon size={18} />
+        </button>
       )}
-      <div className="msg-body">
-        <div className="who">{me ? 'Bạn' : partner}</div>
-        <div className="bubble">{item.text}</div>
-        {!me && item.audio.length > 0 && (
-          <div className="meta">
-            <button
-              type="button"
-              className="btn btn-ghost replay"
-              onClick={() => onReplay?.(item.audio)}
-              disabled={!onReplay}
-              aria-label={`Nghe lại lời ${partner.toLowerCase()}`}
-            >
-              <SpeakerIcon size={14} />
-              Nghe lại
-            </button>
-          </div>
-        )}
-        {me && (
-          <div className="meta">
-            {item.unclear && (
-              <Chip tone="warning">
-                {item.unclear === 'not_english'
-                  ? 'Chưa phải tiếng Anh, AI chưa trả lời'
-                  : 'Máy nghe chưa rõ, AI chưa trả lời'}
-              </Chip>
-            )}
-            <ReplayButton src={item.audio} />
-            {onUndo && (
-              <button type="button" className="btn btn-ghost btn-sm undo-btn" onClick={onUndo}>
-                <UndoIcon />
-                Máy nghe sai, nói lại
-              </button>
-            )}
-            <SpeechChips speech={item.speech} />
-          </div>
-        )}
-      </div>
     </div>
   );
 }
 
-/** Keeps the place of a message that is on its way, so the wait shows where the answer will be. */
-function Waiting({ who, partner }: { who: 'me' | 'ai'; partner: string }) {
+function Answer({ item, span, onUndo, note }: { item: Me; span: number; onUndo?: () => void; note?: ReactNode }) {
   return (
-    <div className={`msg ${who} waiting`}>
-      {who === 'ai' && (
-        <div className="avatar" aria-hidden>
-          AI
+    <div className={`answer${item.unclear ? ' unclear' : ''}`} data-answer>
+      <p className="who-you">Bạn nói</p>
+      <p className="said" lang="en">
+        {item.text}
+      </p>
+      {item.unclear && (
+        <p>
+          <Chip tone="warning">
+            {item.unclear === 'not_english'
+              ? 'Chưa phải tiếng Anh, AI chưa trả lời'
+              : 'Máy nghe chưa rõ, AI chưa trả lời'}
+          </Chip>
+        </p>
+      )}
+      {item.speech?.words > 0 && (
+        <>
+          <Rhythm beats={item.speech.beats} span={span} />
+          <p className="muted small">{speechLine(item.speech)}</p>
+        </>
+      )}
+      {item.speech?.low_conf?.length > 0 && (
+        <p className="small">
+          Máy nghe chưa chắc: <span lang="en">{item.speech.low_conf.join(', ')}</span>
+        </p>
+      )}
+      {(item.audio || onUndo) && (
+        <div className="answer-actions">
+          <ReplayButton src={item.audio} label="Nghe lại" />
+          {onUndo && (
+            <button type="button" className="btn btn-ghost btn-sm" onClick={onUndo}>
+              <UndoIcon size={18} />
+              Máy nghe sai, nói lại
+            </button>
+          )}
         </div>
       )}
-      <div className="msg-body">
-        <div className="who">{who === 'me' ? 'Bạn' : partner}</div>
-        {/* The status line already says this to screen readers. */}
-        <div className="bubble dots" aria-hidden>
-          <span />
-          <span />
-          <span />
-        </div>
-      </div>
+      {note}
     </div>
   );
 }
 
 type End = { next: UnitStatus | null; unitId: string; onOpenUnit: (id: string) => void; onRestart: () => void };
 
-function SummaryCard({ s, next, unitId, onOpenUnit, onRestart }: { s: SessionSummary } & End) {
+function Summary({ s, answers, next, unitId, onOpenUnit, onRestart }: { s: SessionSummary; answers: Me[] } & End) {
   const stats: [string, string][] = [
     [`${s.questions}`, `câu hỏi, trong ${s.turns} lượt`],
     [`${s.phrases_used.length}/${s.phrases_used.length + s.phrases_missed.length}`, 'mẫu câu đã dùng'],
   ];
   if (s.wpm != null) stats.push([`${s.wpm_speaking}`, 'từ/phút khi nói']);
-  if (s.spoken_turns) stats.push([`${s.long_pauses}`, `lần ngắt dài / ${s.spoken_turns} lượt nói`]);
-  const row = (label: string, items: string[], tone: Tone) =>
-    items.length > 0 && (
-      <div className="summary-row">
-        <p className="eyebrow">{label}</p>
-        <div className="chips">
-          {items.map((t) => (
-            <Chip key={t} tone={tone}>
-              {t}
-            </Chip>
-          ))}
-        </div>
-      </div>
-    );
+  if (s.spoken_turns) stats.push([`${s.long_pauses}`, `lần ngắt dài, ${s.spoken_turns} lượt nói`]);
+  const phrases = [...s.phrases_used, ...s.phrases_missed].map((say) => ({ say }));
+  const strips = answers.filter((a) => a.speech?.beats?.length);
+  const span = spanOf(answers);
   return (
-    <section className="card summary">
-      <h2>
-        <span style={{ color: 'var(--success)', display: 'inline-flex' }}>
-          <CheckIcon size={18} width={2.5} />
-        </span>
-        <span>Tổng kết phiên</span>
-      </h2>
-      <div className="stats">
+    <section className="summary" data-summary>
+      <h2>Tổng kết buổi này</h2>
+      <div className="figures">
         {stats.map(([value, label]) => (
-          <div className="stat" key={label}>
-            <div className="stat-value">{value}</div>
-            <div className="stat-label">{label}</div>
+          <div key={label}>
+            <p className="figure-value">{value}</p>
+            <p className="figure-label">{label}</p>
           </div>
         ))}
       </div>
-      {row('Đã dùng', s.phrases_used, 'success')}
-      {row('Chưa dùng', s.phrases_missed, '')}
-      <div className="summary-actions">
+      {strips.length > 0 && (
+        <div className="summary-strips">
+          {strips.map((a) => (
+            <Rhythm key={a.id} beats={a.speech.beats} span={span} />
+          ))}
+          <p className="strip-note">
+            Mỗi hàng là một câu trả lời, mỗi khối là một từ. Chỗ chấm là lúc bạn dừng quá 0,7 giây.
+          </p>
+        </div>
+      )}
+      {phrases.length > 0 && (
+        <div>
+          <h3>Mẫu câu của bài</h3>
+          <Phrases phrases={phrases} used={s.phrases_used.map((_, i) => i)} />
+        </div>
+      )}
+      <div className="note-row">
         {s.session_id != null && (
-          <Link className="btn btn-sm btn-primary" to={`/review?session=${s.session_id}`}>
+          <Link className="btn btn-primary" to={`/review?session=${s.session_id}`}>
             Ôn lỗi của buổi này
           </Link>
         )}
         {next &&
           (next.lesson ? (
-            <Link className="btn btn-sm" to={unitLink(next)}>
+            <Link className="btn" to={unitLink(next)}>
               {/* The same unit is still next when only its lesson is missing. */}
               {next.id === unitId ? 'Học bài giảng để hoàn thành bài này' : `Bài tiếp theo: ${next.title}`}
             </Link>
           ) : (
             next.id !== unitId && (
-              <button className="btn btn-sm" onClick={() => onOpenUnit(next.id)}>
+              <button className="btn" onClick={() => onOpenUnit(next.id)}>
                 Bài tiếp theo: {next.title}
               </button>
             )
           ))}
-        <button className="btn btn-sm" onClick={onRestart}>
+        <button className="btn btn-ghost" onClick={onRestart}>
           Tập lại bài này
         </button>
-        <Link className="btn btn-sm" to="/history">
-          Xem tiến bộ qua các buổi
+        <Link className="btn btn-ghost" to="/history">
+          Xem tiến bộ
         </Link>
       </div>
     </section>
   );
 }
 
+/** Before the first answer: who you talk to, what to use, and the lesson when it was not studied yet. */
+function Intro({ unit, lessonFirst }: { unit: UnitInfo; lessonFirst: boolean }) {
+  return (
+    <section className="intro">
+      <div>
+        <h1>Bạn nói chuyện với {unit.partner.toLowerCase()}</h1>
+        <p className="lead">{unit.goal}</p>
+      </div>
+      {lessonFirst && (
+        <div className="note lesson-first">
+          <p>Bài này có bài giảng. Học trước để biết các câu nên dùng khi trả lời.</p>
+          <Link className="btn btn-primary" to={`/lesson/${encodeURIComponent(unit.id)}`}>
+            <BookIcon size={18} />
+            Học bài giảng
+          </Link>
+        </div>
+      )}
+      {unit.phrases.length > 0 && (
+        <div>
+          <h2>Mẫu câu nên dùng trong buổi này</h2>
+          <Phrases phrases={unit.phrases} used={[]} />
+        </div>
+      )}
+    </section>
+  );
+}
+
 /**
- * The conversation. `tail` (the coach card) follows the last message and scrolls with it, so it never
- * covers the conversation on a phone; `tailKey` changes when the tail grows, to scroll it into view.
+ * What was said so far. The question waiting for an answer is not here but in the partner's field below
+ * (PracticePage). `coach` is the interactive NOTE card, placed under the last answer; earlier answers keep
+ * their NOTE as plain text. `coachKey` changes when the card grows, `hasResult` when it shows a result.
  */
 export function Chat({
+  unit,
   items,
-  partner,
-  waiting,
+  lessonFirst,
+  hearing,
+  lastMeTurn,
   onUndo,
   onReplay,
-  tail,
-  tailKey,
-  tailResult,
+  coach,
+  coachKey,
+  hasResult,
   ...end
 }: {
+  unit: UnitInfo | null;
   items: ChatItem[];
-  partner: string;
-  waiting: InterviewState['waiting'];
+  lessonFirst: boolean;
+  hearing: boolean; // the last recording is being transcribed
+  lastMeTurn: InterviewState['lastMeTurn'];
   onUndo?: () => void;
   onReplay?: (urls: string[]) => void;
-  tail?: ReactNode;
-  tailKey?: string;
-  tailResult?: boolean; // it shows a result the learner just asked for: scroll down to it
+  coach?: (said: string) => ReactNode;
+  coachKey: string;
+  hasResult: boolean;
 } & End) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const chat = ref.current;
     if (!chat) return;
-    // To the end, except when the coach card just came and is tall (phones): the question to answer stays
-    // on screen above it.
-    const ask = tail && !tailResult ? [...chat.querySelectorAll<HTMLElement>('.msg.ai')].at(-1) : undefined;
-    const end = chat.scrollHeight - chat.clientHeight;
-    chat.scrollTo({ top: ask ? Math.min(end, ask.offsetTop - chat.offsetTop - 12) : end });
-  }, [items, waiting, tailKey]); // tail is a new element every render, tailKey says when it changed
-  // "Máy nghe sai, nói lại" belongs to the last accepted answer: that is the one undo removes.
-  const lastMe = onUndo ? items.findLast((it) => it.kind === 'me' && !it.unclear) : undefined;
+    // The start of what is new: the summary, or whichever comes last of the answers and their results.
+    const marks = chat.querySelectorAll<HTMLElement>('[data-answer], [data-result]');
+    const summary = hasResult ? null : chat.querySelector<HTMLElement>('[data-summary]');
+    const target = summary ?? marks[marks.length - 1];
+    const top = target ? target.getBoundingClientRect().top - chat.getBoundingClientRect().top + chat.scrollTop : 0;
+    chat.scrollTo({ top: Math.max(0, top - 20) });
+  }, [items, hearing, coachKey]); // coach is a new function every render, coachKey says when the card changed
+
+  const answers = items.filter((it): it is Me => it.kind === 'me' && !it.unclear);
+  const span = spanOf(items);
+  const partner = unit?.partner ?? 'Người phỏng vấn';
+  const summary = items.find((it) => it.kind === 'summary');
   return (
     <div className="chat" ref={ref}>
       <div className="chat-log" aria-live="polite">
-        {items.map((it) =>
-          it.kind === 'summary' ? (
-            <SummaryCard key={it.id} s={it.summary} {...end} />
-          ) : (
-            <Message
+        {unit && !items.some((it) => it.kind === 'me') && !hearing && <Intro unit={unit} lessonFirst={lessonFirst} />}
+        {items.map((it) => {
+          if (it.kind === 'summary') return null; // last, below: the closing words may still arrive after it
+          if (it.kind === 'ai') return <Asked key={it.id} item={it} partner={partner} onReplay={onReplay} />;
+          const last = it.turn === lastMeTurn;
+          const past = it.note && (
+            <div className="note">
+              <h3>Cách nói tự nhiên hơn</h3>
+              <NoteText said={it.text} text={it.note} />
+            </div>
+          );
+          return (
+            <Answer
               key={it.id}
               item={it}
-              partner={partner}
-              onUndo={it === lastMe ? onUndo : undefined}
-              onReplay={onReplay}
+              span={span}
+              onUndo={last ? onUndo : undefined}
+              note={last && coach ? coach(it.text) : past}
             />
-          ),
+          );
+        })}
+        {hearing && (
+          <div className="answer" data-answer aria-hidden>
+            <p className="who-you">Bạn nói</p>
+            <p className="said waiting-dots">…</p>
+          </div>
         )}
-        {waiting && <Waiting who={waiting} partner={partner} />}
+        {summary?.kind === 'summary' && <Summary s={summary.summary} answers={answers} {...end} />}
       </div>
-      {tail}
     </div>
   );
 }

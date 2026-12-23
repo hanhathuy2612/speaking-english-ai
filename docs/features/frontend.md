@@ -1,6 +1,6 @@
 # Giao diện (`frontend/`)
 
-React 19 + TypeScript + Vite, định tuyến bằng React Router 7. Không có thư viện UI hay state manager: style là CSS thuần dùng chung token (`src/styles/`), trạng thái phòng tập là một `useReducer`. Không tải tài nguyên ngoài lúc chạy (font hệ thống, icon SVG viết trong code), nên app chạy offline.
+React 19 + TypeScript + Vite, định tuyến bằng React Router 7. Không có thư viện UI hay state manager: style là CSS thuần dùng chung token (`src/styles/`), trạng thái phòng tập là một `useReducer`. Không tải tài nguyên ngoài lúc chạy (font nằm trong `src/assets/fonts/`, icon SVG viết trong code), nên app chạy offline.
 
 ## Lệnh (trong `frontend/`, cần Node 22.12+)
 
@@ -35,12 +35,15 @@ lib/review.ts               # hàm thuần: fmtDue, localDay (+ review.test.ts)
 lib/replay.ts               # một trình phát dùng chung cho "Nghe lại" (playReplay, stopReplay), kiểu WithAudio<T>
 lib/mic.ts                  # hàm thuần: micProblem, vì sao không mở được micro và cách sửa (+ mic.test.ts)
 lib/reconnect.ts            # hàm thuần: unsent, reconnectDelay (+ reconnect.test.ts)
+lib/rhythm.ts               # hàm thuần: segments, stretches, rhythmRows, pushLevel (vạch nhịp nói, xem speech-metrics.md) (+ rhythm.test.ts)
+lib/note.ts                 # hàm thuần: markNew, từ nào trong NOTE khác với câu đã nói (+ note.test.ts)
 lib/check.ts                # hàm thuần: fmtClock, criterionValue (+ check.test.ts)
 lib/talks.ts                # hàm thuần: nextPrompt, compareTalks, splitUnsure (+ talks.test.ts)
 lib/content.ts              # hàm thuần của form sửa bài: slugify, splitList, moved, shiftPhrase (+ content.test.ts)
-components/                 # dùng chung: AppBar (thanh trên + điều hướng: menu khi hẹp, thanh tab dưới đáy trên điện thoại), Icons,
-                            #   ui (Chip, StatusLine), WordDiff (tô từng từ so với câu mẫu), Recorder (bấm-bấm ghi âm dài, đồng hồ,
-                            #   thanh thời gian), ReplayButton ("Nghe lại" giọng của chính bạn), Sheet (bảng trượt từ đáy, thẻ <dialog>),
+components/                 # dùng chung: AppBar (điều hướng: cột trái, hoặc thanh tab dưới đáy trên điện thoại), Icons,
+                            #   ui (Chip, StatusLine), MicButton (nút micro lớn có chữ + MicMeter: vạch và đồng hồ khi đang ghi),
+                            #   Rhythm (vạch nhịp nói), WordDiff (tô từng từ so với câu mẫu), Recorder (mảng màu của bạn cho bài nói dài: đồng hồ,
+                            #   thanh thời gian, nút micro), ReplayButton ("Nghe lại" giọng của chính bạn), Sheet (bảng trượt từ đáy, thẻ <dialog>),
                             #   Lead (giới thiệu trang: một dòng + "Chi tiết"), LoadState (khung chờ, hoặc lỗi + "Thử lại")
 hooks/
   useMic.ts                 # ghi âm (MediaRecorder webm/opus): bấm nút để bắt đầu, bấm lần nữa để gửi (toggle), rung nhẹ trên điện thoại; trên máy tính giữ phím Space để nói.
@@ -53,8 +56,8 @@ features/
   practice/                 # phòng tập
     useInterview.ts         # reducer trạng thái + âm thanh + hành động (gửi chữ, ghi âm, hoàn tác, nói lại)
     useSessionSocket.ts     # WebSocket: đăng nhập, tự nối lại, gửi bù (xem architecture.md)
-    PracticePage.tsx        # bố cục trang, nối hook ghi âm với useInterview
-    Sidebar.tsx, Chat.tsx, CoachCard.tsx (thẻ NOTE + kết quả nói lại)
+    PracticePage.tsx        # bố cục trang, hai mảng màu, nối hook ghi âm với useInterview
+    Chat.tsx (các lượt đã qua, tổng kết), CoachCard.tsx (thẻ NOTE + kết quả nói lại), Sidebar.tsx (mục tiêu, mẫu câu, chỉ số kỹ thuật)
   lesson/                   # LessonPage.tsx: tổng quan bài + bài giảng, ưu tiên điện thoại (xem lesson.md)
   review/                   # ReviewPage.tsx: ôn tập theo thẻ (xem review.md)
   roadmap/                  # RoadmapPage.tsx: giai đoạn, tiêu chí, chủ đề (xem roadmap.md)
@@ -68,7 +71,9 @@ features/
   account/                  # AccountPage.tsx: thông tin, đổi mật khẩu, đăng xuất
   admin/                    # UsersPage.tsx (người dùng), ContentPage.tsx (chủ đề và bài), UnitEditor.tsx (form sửa bài + AI soạn nháp), AdminNav.tsx
                             #   (xem accounts.md, content-admin.md)
-styles/                     # base.css (token, component chung, bảng), practice.css, lesson.css, review.css, roadmap.css, sounds.css, fluency.css, check.css, history.css, bench.css,
+assets/fonts/               # Be Vietnam Pro, Zilla Slab (woff2, giấy phép OFL đi kèm)
+styles/                     # fonts.css (@font-face), base.css (token, component chung, bảng), practice.css (cũng là bố cục của bài giảng), lesson.css, review.css, roadmap.css,
+                            #   sounds.css, fluency.css, check.css, talk.css (chung cho các bài nói dài), history.css, bench.css,
                             #   auth.css (trang đăng nhập, ô nhập .field dùng chung), admin.css
 ```
 
@@ -78,7 +83,9 @@ styles/                     # base.css (token, component chung, bảng), practic
 - Một buổi tập cho mỗi lần mở trang; `useSessionSocket` giữ nó qua các lần rớt mạng và đưa từng khung vào `onFrame` đúng một lần, đúng thứ tự. Tin JSON từ server đi vào reducer (`onServer`), trạng thái là `InterviewState`.
 - Tin `sentence` không vào reducer: nó được ghép với khung nhị phân MP3 ngay sau đó và đẩy vào `useAudioQueue`. Khi câu **bắt đầu phát**, hook gửi action `aiSentence` để thêm chữ vào tin nhắn AI của lượt đó (chữ đi theo giọng).
 - `turnRef` đếm lượt **đồng bộ theo từng tin nhắn**, vì khung âm thanh của một lượt có thể tới trước khi React render lại. Tin `started` đặt lại bộ đếm.
-- `busy` là từ lúc gửi câu trả lời tới `turn_done`: micro mờ đi và không nhận bấm hay phím Space, để không có hai lượt chồng nhau. `waiting` (`me` / `ai`) hiện bong bóng ba chấm ở chỗ tin sắp tới.
+- `busy` là từ lúc gửi câu trả lời tới `turn_done`: micro mờ đi và không nhận bấm hay phím Space, để không có hai lượt chồng nhau. `waiting` (`me` / `ai`) hiện dấu ba chấm ở chỗ lời sắp tới.
+- `speaking`: giọng của người đối thoại đang phát (`useAudioQueue` báo khi hết hàng đợi). Nghe câu NOTE không tính. Cùng với `waiting` và `busy`, nó quyết định mảng màu nào đậm.
+- NOTE được gắn vào câu trả lời của nó (`note` trong `ChatItem`), nên sang câu sau vẫn đọc lại được. `coach` chỉ giữ NOTE mới nhất, cái còn bấm được.
 - Dòng trạng thái ưu tiên: đang ghi âm, đang mở micro, buổi đã mất, mất kết nối, đang gửi, rồi tới trạng thái của lượt. Lỗi hay "nghe chưa rõ" của một lượt ở lại tới câu trả lời sau (trước đây `turn_done` xóa ngay, nên không ai đọc kịp).
 - Hết câu hỏi: micro chính tắt (vẫn "Nói lại" và "Trả lời lại" được), thẻ tổng kết có bài tiếp theo và "Tập lại bài này".
 - Hoàn tác (`undone`) gỡ cả tin nhắn của người học và của AI có cùng `lastMeTurn`, cùng thẻ tổng kết nếu có.
@@ -90,12 +97,12 @@ Mọi chỗ người học nói đều có nút **"Nghe lại"** (`ReplayButton`
 
 | Trang | Vị trí nút |
 |---|---|
-| Phòng tập | Dưới mỗi tin nhắn của bạn (lượt nói, không có ở lượt gõ chữ), và trong kết quả "Nói lại câu này" |
-| Phát âm | Đầu hàng kết quả của câu vừa đọc, và ở "Lần đọc tốt nhất" của mỗi câu (file trên server, xem [pronunciation-drills.md](pronunciation-drills.md)) |
-| Ôn tập | Cạnh dòng "Máy nghe được" |
+| Phòng tập | Dưới mỗi câu trả lời của bạn (lượt nói, không có ở lượt gõ chữ), và trong kết quả "Nói lại câu này" |
+| Phát âm | Cạnh kết quả của câu vừa đọc, và ở "Lần đọc tốt nhất" của mỗi câu (file trên server, xem [pronunciation-drills.md](pronunciation-drills.md)) |
+| Ôn tập | Cạnh nút "Nghe câu mẫu" |
 | Kiểm tra | "Nghe lại bài nói", cạnh nút "Làm đề khác" |
-| Nói dài | Cột "Lần" của bảng, mỗi lần một nút |
-| Tiến bộ | Chi tiết buổi tập (nút "Xem"), mỗi lượt nói một nút. Đây là file lưu trên server (`/api/history/audio/...`), nên nghe được cả buổi cũ (xem [session-history.md](session-history.md)) |
+| Nói dài | Dưới khung của mỗi lần kể |
+| Tiến bộ | Chi tiết buổi tập (bấm vào buổi), mỗi lượt nói một nút. Đây là file lưu trên server (`/api/history/audio/...`), nên nghe được cả buổi cũ (xem [session-history.md](session-history.md)) |
 
 - Ngoài trang Tiến bộ, bản ghi chỉ nằm trong trình duyệt (`URL.createObjectURL` của Blob vừa ghi, `useRecordings`). Không gửi thêm, không lưu thêm gì; tải lại trang hay rời trang thì mất. Phòng tập gắn bản ghi vào tin `transcript` hoặc `shadow_result` đến ngay sau nó (`lastRecording` trong `useInterview.ts`).
 - **Âm lượng khi phát lại:** bản ghi trên điện thoại rất nhỏ (đỉnh khoảng −18 đến −27 dBFS), nên `playReplay` cho tiếng đi qua một `GainNode` (Web Audio) đưa đỉnh lên khoảng −1 dBFS (`replayGain()`, tối đa ×12, không bao giờ nhỏ đi; có test). Đã thử giảm xuống −6 dBFS, tối đa ×3, nhưng nghe lại quá nhỏ trên điện thoại nên giữ mức này. Mức khuếch đại được tính một lần cho mỗi bản ghi bằng cách giải mã file và tìm đỉnh; trong vài ms đầu dùng ×4. Chỉ đổi lúc phát: file gửi đi nhận dạng giữ nguyên.
@@ -103,45 +110,52 @@ Mọi chỗ người học nói đều có nút **"Nghe lại"** (`ReplayButton`
 
 ## Hệ thiết kế (`src/styles/base.css`)
 
-- **Màu:** chỉ dùng token, không viết mã màu trực tiếp. Nền `--bg`, bề mặt `--surface`/`--surface-2`, viền `--border`/`--border-strong`, chữ `--text`/`--text-2`/`--text-3`, màu nhấn `--primary` (+ `-hover`, `-soft`, `--on-primary`), trạng thái `--success`/`--warning`/`--danger` (+ `-soft`), biểu đồ `--chart-line`/`--chart-grid`.
-- **Chế độ tối:** định nghĩa lại cùng token trong `@media (prefers-color-scheme: dark)`. Thêm token mới phải khai báo ở cả hai chế độ. Màu biểu đồ phải qua `validate_palette.js` (skill dataviz) ở cả hai chế độ.
+**Ý chính: hai mảng màu.** Xanh đậm (`--them`) là người đối thoại (AI, giáo viên), cam (`--you`) là bạn. Mảng nào **đậm** là lượt của người đó, mảng kia chỉ còn màu nhạt. Hai màu này không dùng cho việc gì khác, nên nhìn từ xa cũng biết đang tới lượt ai. Prototype: "Phòng tập nói, thiết kế mới" (Claude Design).
+
+- **Chữ:** Be Vietnam Pro cho giao diện tiếng Việt, Zilla Slab cho **mọi câu tiếng Anh**. Không đặt font bằng tay: gắn `lang="en"` vào phần tử là đủ (trình đọc màn hình cũng đọc đúng giọng). Tên bài, câu hỏi, câu trả lời, mẫu câu, NOTE đều cần `lang="en"`.
+- **Màu:** chỉ dùng token, không viết mã màu trực tiếp. Nền trang `--bg`, thẻ `--surface`, phần chìm `--surface-2`, viền `--border`/`--border-strong`, chữ `--text`/`--text-2`/`--text-3`, liên kết và chỗ đang đứng `--primary` (+ `-soft`), hai mảng `--them`/`--you` (+ `-soft`, `--on-them`, `--on-you`), trạng thái `--success`/`--warning`/`--danger` (+ `-soft`), biểu đồ `--chart-line`/`--chart-grid`. Ngoại lệ: nút micro luôn cùng một màu ở cả hai chế độ, vì nằm trên mảng cam.
+- **Chế độ tối:** định nghĩa lại cùng token trong `@media (prefers-color-scheme: dark)`. Thêm token mới phải khai báo ở cả hai chế độ. Mọi cặp chữ/nền đang dùng đạt tương phản từ 4,5:1.
 - **Component CSS:**
-  - `.btn` (biến thể `.btn-primary`, `.btn-ghost`, `.btn-sm`).
-  - `.chip` (biến thể `.chip-success`, `.chip-warning`).
-  - `.status[data-state]` với `ready` | `busy` | `recording` | `warn` | `error`.
-  - `.mic` / `.mic.rec`, `.icon-btn` (nút tròn chỉ có icon), `.card`, `.appbar`, `.nav`, `.tabbar` / `.tab`, `.sheet`, `.lead`.
-  - Trên màn hình cảm ứng (`pointer: coarse`) nút cao ít nhất 44px (`.btn-sm` 40px) cho dễ bấm.
-  - Bảng: `.table-card`, `.table-wrap`, `table`, `.num` (dùng ở trang Tiến bộ, Kiểm tra, Nói dài).
+  - `.them` / `.you` (thêm `.live` khi tới lượt), `.duo` (hai mảng cạnh nhau ở đáy phòng tập và bài giảng), `.box` + `.box-in` (thẻ có phần dưới là mảng của bạn: phát âm, ôn tập, bài nói dài).
+  - `.mic` (nút micro lớn, chữ trên nút nói bấm vào thì làm gì; `.rec`, `.quiet`), `.mic-row`, `.mic-side` (nút phụ cao bằng micro).
+  - `.strip` (vạch nhịp nói, xem [speech-metrics.md](speech-metrics.md)).
+  - `.btn` (biến thể `.btn-primary`, `.btn-ghost`, `.btn-sm`), `.icon-btn` (nút chỉ có icon), `.chip` (`.chip-success`, `.chip-warning`), `.status[data-state]`.
+  - `.page` (cột nội dung, thêm `.narrow` cho trang một cột), `.card`, `.rows` (danh sách kẻ dòng) với `.row-main`, `.figures` (số lớn), `.steps-bar` (tiến độ từng bước), `.tick` (`.on` đạt, `.no` chưa đạt), `.criteria`, `.sheet`, `.lead`.
   - So từng từ: `.word-diff`, `.tok` (`.ok`/`.wrong`/`.miss`/`.extra`, thêm `.focus` cho từ trọng tâm).
-  - Ghi âm dài: `.recorder`, `.rec-btn` (`.on` khi đang ghi), `.recorder-bar` (`.reached`).
-  - Danh sách đạt/chưa đạt: `.criteria` với `li.pass` / `li.fail`, `.criterion-mark`, `.criterion-label`, `.criterion-value` (kết quả kiểm tra, tiêu chí giai đoạn).
+  - Nút cao ít nhất 44px (`.btn-sm` 36px, thành 44px trên màn hình cảm ứng) cho dễ bấm.
 - CSS của mỗi trang được import trong component trang, nhưng Vite gộp tất cả thành một file. Vì vậy:
-  - **Tên class là toàn cục**: không đặt trùng tên class giữa các trang với ý nghĩa khác nhau. Ví dụ `.current` của trang đo nhận dạng (chữ 24px) từng làm to chữ của giai đoạn "đang học", nên class trạng thái của lộ trình có tiền tố `stage-`.
-  - **Media query cũng toàn cục**: quy tắc chỉ dành cho một trang phải có class gốc của trang đó ở đầu (ví dụ `.app .appbar-spacer` của phòng tập), nếu không sẽ áp lên mọi trang.
-  - Quy tắc của trang dùng tên class chung thì giới hạn trong class gốc của trang. Ví dụ `.stage` của lộ trình viết là `.roadmap :where(.stage)`, vì phòng tập cũng có `.stage` (khung hội thoại); trước đây quy tắc lộ trình làm khung hội thoại lệch 18px và có vạch dọc bên trái.
-  - **Thứ tự**: `main.tsx` import `base.css` trước các trang, để CSS của trang đứng sau trong file gộp và thắng quy tắc chung cùng độ ưu tiên (ví dụ ẩn `.stt-chip` so với `.chip`).
+  - **Tên class là toàn cục**: không đặt trùng tên class giữa các trang với ý nghĩa khác nhau. Ví dụ `.check-row` có ở cả trang quản trị và trang kiểm tra, nên mỗi bên viết kèm class gốc của mình.
+  - **Media query cũng toàn cục**: quy tắc chỉ dành cho một trang phải có class gốc của trang đó ở đầu (ví dụ `.room .them`), nếu không sẽ áp lên mọi trang.
+  - **Thứ tự**: `main.tsx` import `base.css` trước các trang, để CSS của trang đứng sau trong file gộp và thắng quy tắc chung cùng độ ưu tiên.
 - Giảm chuyển động khi người dùng bật `prefers-reduced-motion`.
+
+## Bố cục chung
+
+- **Điều hướng** (`AppBar`, mọi trang): từ 761px trở lên là cột trái cố định (`.rail`, rộng `--rail-w`) với 7 mục, Quản trị (chỉ admin) và tài khoản ở đáy. "Ôn tập" có huy hiệu `.nav-badge` là số thẻ đến hạn. `NavLink` tự gắn `aria-current="page"`. Trang Đo nhận dạng là công cụ hiệu chỉnh, mở từ liên kết cuối trang Tiến bộ.
+- **Thanh tab dưới đáy** (từ 760px trở xuống): Lộ trình, Luyện, Ôn tập (huy hiệu), Phát âm, và "Thêm" mở bảng trượt với các mục còn lại. Không có thanh trên: tiêu đề trang nằm ngay đầu màn hình. Chiều cao thanh nằm trong token `--tabbar-h` (0 khi không có thanh): `#root` chừa đáy bằng đúng chiều cao này (không đặt trên `body`: `body` cao đúng bằng màn hình nên phần chừa không đẩy được nội dung). Lúc đang học bài giảng thì không có thanh tab (`<AppBar tabs={false} />`), đáy dành cho nút micro.
+- **Đang tải và lỗi:** mỗi trang dùng `useLoad` + `LoadState`: khung xám khi chờ (hiện sau 0,2 giây để không nháy), và khi lỗi thì lý do kèm nút "Thử lại". Không để trang trắng.
+- **Bài nói dài gửi lỗi** (Kiểm tra, Nói dài, Luyện nói 2 phút): bản ghi được giữ lại, `Recorder` hiện "Gửi lại bản ghi vừa rồi" (`onResend`) là nút chính, "Nói lại từ đầu" là nút phụ. Đổi đề thì bỏ.
+- **Giới thiệu trang** (Lộ trình, Phát âm, Ôn tập, Nói dài, Kiểm tra): một dòng tóm tắt, phần giải thích đầy đủ sau "Chi tiết" (`Lead`), để nội dung chính nằm gần đầu màn hình điện thoại.
+- **Ghi âm** (mọi trang): bấm micro để bắt đầu, bấm lần nữa để gửi (`useMic`). Giữ nút trên điện thoại dễ trượt tay và mỏi, nên không dùng kiểu giữ để nói nữa. Trên máy tính vẫn giữ phím Space để nói.
 
 ## Bố cục phòng tập
 
-- **Thanh trên:** logo, chọn bài, nút "Bài giảng" (bài có bài giảng), tiến độ, nhãn cấu hình STT (ẩn từ 1500px trở xuống, để đủ chỗ cho các mục điều hướng), điều hướng (`NavLink` tự gắn `aria-current="page"`).
-- **Điều hướng** (mọi trang): 7 mục (Phòng tập, Ôn tập, Lộ trình, Phát âm, Nói dài, Kiểm tra, Tiến bộ); "Ôn tập" có huy hiệu `.nav-badge` là số thẻ đến hạn. Khối điều hướng không co (`flex: none`), nên khi thiếu chỗ thì ô chọn bài và tiến độ co lại. Từ 1240px trở xuống thu thành nút menu (`.nav-toggle`, ghi tên trang hiện tại; từ 560px trở xuống chỉ còn icon) mở danh sách thả xuống. Đóng khi chọn trang, bấm ra ngoài hoặc nhấn Esc. Trang Đo nhận dạng là công cụ hiệu chỉnh, mở từ liên kết cuối trang Tiến bộ.
-- **Thanh tab dưới đáy** (từ 760px trở xuống, thay nút menu): Lộ trình, Luyện, Ôn tập (huy hiệu), Phát âm, và "Thêm" mở bảng trượt với Nói dài, Kiểm tra, Tiến bộ. Dễ bấm bằng một tay và hợp với app cài lên màn hình chính. Chiều cao thanh nằm trong token `--tabbar-h` (0 khi không có thanh): `#root` chừa đáy bằng đúng chiều cao này (không đặt trên `body`: `body` cao đúng bằng màn hình nên phần chừa không đẩy được nội dung, cuối trang Phát âm từng bị thanh tab che), và phòng tập cao `100dvh - var(--tabbar-h)`. Trang bài giảng không có `AppBar` nên không có thanh tab (đáy dành cho nút micro).
-- **Đang tải và lỗi:** mỗi trang dùng `useLoad` + `LoadState`: khung xám khi chờ (hiện sau 0,2 giây để không nháy), và khi lỗi thì lý do kèm nút "Thử lại". Không để trang trắng.
-- **Bài nói dài gửi lỗi** (Kiểm tra, Nói dài, Luyện nói 2 phút): bản ghi được giữ lại, `Recorder` hiện "Gửi lại bản ghi vừa rồi" (`onResend`). Đổi đề thì bỏ.
-- **Giới thiệu trang** (Lộ trình, Phát âm, Ôn tập, Nói dài, Kiểm tra): một dòng tóm tắt, phần giải thích đầy đủ sau "Chi tiết" (`Lead`), để nội dung chính nằm gần đầu màn hình điện thoại.
-- **Ghi âm** (mọi trang): bấm micro để bắt đầu, bấm lần nữa để gửi (`useMic`). Giữ nút trên điện thoại dễ trượt tay và mỏi, nên không dùng kiểu giữ để nói nữa. Trên máy tính vẫn giữ phím Space để nói.
-- **Thẻ nhắc bài giảng:** đầu khung hội thoại, khi bài có bài giảng mà chưa học lần nào, ẩn sau câu trả lời đầu tiên cho đỡ chật (xem [lesson.md](lesson.md)).
-- **Cột trái:** mục tiêu, mẫu câu kèm bộ đếm, "Chỉ số kỹ thuật" thu gọn.
-- **Giữa:** hội thoại (`.chat`) và thanh dưới (`.dock`).
-  - Hội thoại: `.msg.ai` / `.msg.me` (tin của bạn không có ô tròn tên, để bong bóng rộng hơn), `.unclear`, thẻ tổng kết. Dưới tin của bạn: "Nghe lại", nút "Máy nghe sai, nói lại" (chỉ ở câu trả lời cuối cùng, câu mà hoàn tác sẽ gỡ), và **một** chip chỉ số nói gọn ("15 từ · 121 từ/phút", thêm số lần ngắt dài nếu có); bấm chip để xem chi tiết. "Tính cả ngắt" chỉ hiện khi khác tốc độ khi nói.
-  - Khi thẻ NOTE vừa tới mà cao hơn màn hình (điện thoại), khung cuộn tới tin của AI chứ không tới đáy, để câu hỏi cần trả lời vẫn nhìn thấy.
-  - **Thẻ NOTE (`.coach`) nằm cuối hội thoại và cuộn theo hội thoại** (`tail` của `Chat`), không nằm trong thanh dưới. Trước đây thẻ nằm trong thanh dưới dính đáy, nên trên điện thoại che hơn nửa màn hình. Thẻ có `.shadowing` / `.retelling` khi đang chờ nói lại, `.has-result` khi có kết quả.
-  - **Thẻ NOTE gọn trên màn hình rộng:** thẻ thẳng mép trái với bong bóng AI (chừa chỗ avatar 48px), nút "Nghe câu này"/"Nói lại câu này" nằm cùng hàng tiêu đề, nút "Trả lời lại dài hơn" cùng hàng "Nói dài hơn…" (`.steps-row`), chữ NOTE 16px. Trước đó mỗi nhóm nút chiếm một hàng riêng, thẻ rộng hơn tin nhắn và chiếm gần nửa màn hình desktop. Trên điện thoại (không có avatar) thẻ rộng hết cột và nút xuống hàng riêng, căn trái.
-  - Thanh dưới: khi đang "Nói lại câu này" hoặc "Trả lời lại dài hơn", `.dock-target` hiện câu cần nói (hoặc các ý cần thêm) kèm nút Hủy, vì thẻ NOTE có thể đã cuộn khuất. Dưới đó là khung trả lời (`.composer`).
-  - Hai nút "Nói lại câu này" và "Trả lời lại dài hơn" bấm là ghi âm luôn; trong lúc ghi, chính nút đó thành "Dừng và gửi" (`.btn-rec`, đỏ như micro). Hủy gọi `useMic().cancel()` để bỏ bản ghi.
-- **Màn hình hẹp** (từ 960px trở xuống): một cột, chỉ vùng hội thoại cuộn, thanh dưới luôn ở đáy. Cột trái ẩn đi, thay bằng nút "Mẫu câu 0/4" trên hàng tiến độ (`.goals-btn`, xanh khi đủ), mở mục tiêu và mẫu câu trong bảng trượt.
-- **Từ 560px trở xuống:** ẩn tên app và khoảng trống của thanh trên (ô chọn bài chiếm chỗ), ẩn ô tròn "AI", ẩn chú giải của kết quả nói lại. Khung trả lời thành: dòng trạng thái, rồi nút micro lớn ở giữa và nút bàn phím bên trái; ô gõ chữ chỉ hiện khi bấm nút bàn phím (`.composer.typing`), và tự đóng khi bắt đầu nói lại.
+Ba tầng (`.room`): đầu trang, phần cuộn ở giữa, hai mảng màu luôn nằm ở đáy. Bài giảng dùng lại đúng bố cục này.
+
+- **Đầu trang:** tên bài cũng là ô chọn bài (`.unit-picker`, một `<select>`), số câu hỏi, nút "Bài giảng", tiến độ từng câu (`.steps-bar`).
+- **Hai mảng màu** (`.duo`): câu hỏi **đang chờ trả lời** nằm ở mảng xanh, không nằm trong phần cuộn, nên lúc nào cũng nhìn thấy (`openQuestion()` trong `PracticePage.tsx`). Trả lời xong thì câu hỏi chuyển lên phần cuộn, ngay trên câu trả lời của nó.
+  - Mảng xanh đậm khi giọng đang phát hoặc đang chờ AI trả lời. Mảng cam đậm khi tới lượt bạn. Bạn vẫn bấm micro để ngắt lời được trong lúc giọng đang phát.
+  - Mảng cam có dòng trạng thái, một mẫu câu chưa dùng ("Thử dùng: …"), nút micro và nút bàn phím mở ô gõ chữ (tự đóng khi bắt đầu nói lại). Dưới đó nhắc phím Space, chỉ trên máy tính.
+  - Khi "Nói lại câu này" hoặc "Trả lời lại dài hơn", mảng cam trải hết chiều ngang (`.duo.solo`) và hiện câu cần nói (hoặc các ý cần thêm) kèm nút Hủy, vì thẻ NOTE có thể đã cuộn khuất.
+  - Hết câu hỏi thì hai mảng ẩn đi, nhường chỗ cho tổng kết; chỉ hiện lại khi nói lại, mất buổi tập hoặc có lỗi.
+  - Mất buổi tập hoặc không tải được bài: nút micro được thay bằng "Bắt đầu lại bài này" hoặc "Thử lại".
+- **Phần cuộn** (`Chat.tsx`):
+  - Trước câu trả lời đầu tiên: bạn đang nói chuyện với ai, mục tiêu, mẫu câu nên dùng, và thẻ nhắc bài giảng nếu bài có bài giảng mà chưa học (xem [lesson.md](lesson.md)).
+  - Mỗi lượt: câu hỏi, "Bạn nói" kèm vạch nhịp nói và một dòng số đo, "Nghe lại", "Máy nghe sai, nói lại" (chỉ ở câu trả lời cuối cùng, câu mà hoàn tác sẽ gỡ), rồi NOTE.
+  - **NOTE** (`.note`): từ nào khác với câu bạn nói thì được tô (`markNew()`); câu khác hẳn thì không tô gì, vì tô gần hết cũng như không. NOTE mới nhất có đủ nút nghe, nói lại, trả lời dài hơn (`CoachCard`); NOTE của các câu trước chỉ còn chữ. Kết quả nói lại so với lần đầu bằng hai vạch nhịp nói cùng tỉ lệ (`Compared`).
+  - Hai nút "Nói lại câu này" và "Trả lời lại dài hơn" bấm là ghi âm luôn; trong lúc ghi, chính nút đó thành "Dừng và gửi" (`.btn-rec`, cam). Hủy gọi `useMic().cancel()` để bỏ bản ghi.
+  - Khi có gì mới, phần cuộn nhảy tới **đầu** của phần mới (câu trả lời cuối, kết quả vừa xin, hoặc tổng kết), không nhảy xuống đáy.
+- **Cột phải** (trên 1240px, sau câu trả lời đầu tiên): mục tiêu, mẫu câu kèm bộ đếm, "Chỉ số kỹ thuật" thu gọn (kèm nhãn cấu hình STT đang chạy). Hẹp hơn thì nằm trong bảng trượt, mở bằng nút "Mẫu câu 0/4" ở đầu trang.
 
 ## Quy ước
 
@@ -159,8 +173,8 @@ Mọi chỗ người học nói đều có nút **"Nghe lại"** (`ReplayButton`
 App có manifest để "Thêm vào màn hình chính" và mở như một app riêng (không thanh địa chỉ):
 
 - `public/manifest.webmanifest`: tên, màu, `start_url` là `/roadmap`, `display: standalone`, khóa màn hình dọc.
-- Icon: `public/icon.svg`, `favicon.ico` (PNG 192px bọc trong ICO, để trình duyệt không báo 404 khi tự hỏi `/favicon.ico`), `icon-192.png`, `icon-512.png`, `icon-maskable-512.png` (Android), `apple-touch-icon.png` (iOS). PNG được vẽ bằng một script Python nhỏ theo đúng hình `icon.svg`; đổi icon thì vẽ lại cả bộ.
-- `index.html` khai báo manifest, `theme-color`, `apple-mobile-web-app-capable`, và `viewport-fit=cover`. Trang bài giảng và thanh tab chừa chỗ cho tai thỏ và thanh home bằng `env(safe-area-inset-*)`.
+- Icon: `public/icon.svg`, `favicon.ico` (PNG 192px bọc trong ICO, để trình duyệt không báo 404 khi tự hỏi `/favicon.ico`), `icon-192.png`, `icon-512.png`, `icon-maskable-512.png` (Android), `apple-touch-icon.png` (iOS). PNG được chụp từ chính `icon.svg` bằng trình duyệt; đổi icon thì làm lại cả bộ. Bản maskable và bản iOS có nền kín, không bo góc.
+- `index.html` khai báo manifest, `theme-color` (theo nền trang, một màu cho mỗi chế độ sáng/tối), `apple-mobile-web-app-capable`, và `viewport-fit=cover`. Trang bài giảng và thanh tab chừa chỗ cho tai thỏ và thanh home bằng `env(safe-area-inset-*)`.
 - `backend/app/main.py` phục vụ các file này ở gốc (`PUBLIC_FILES`), manifest với kiểu `application/manifest+json`.
 - **Không có service worker**: app cần server (STT, TTS) mới chạy được, nên chế độ offline không có ích, và cache cũ dễ làm app không nhận bản build mới.
 - Cài được khi mở qua HTTPS (cũng là điều kiện để dùng micro), xem phần LAN trong [dev-environment.md](../dev-environment.md). Android Chrome: menu ⋮ → "Thêm vào màn hình chính" / "Cài đặt ứng dụng". iPhone Safari: nút Chia sẻ → "Thêm vào MH chính".

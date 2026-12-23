@@ -7,40 +7,51 @@ type Props = {
   disabled: boolean;
   elapsed: number; // seconds since recording started
   goal: number; // seconds: the bar fills up to this
-  goalLabel: string; // e.g. "mục tiêu 2:00", "tối đa 4:00"
+  goalLabel: string; // e.g. "Mục tiêu 2:00", "Tối đa 4:00"
+  label?: string; // what a tap starts
   status: Status;
   onToggle: () => void;
   onResend?: () => void; // the last recording was not scored: send it again instead of speaking again
 };
 
-/** Tap-to-start / tap-to-stop recorder for long answers (speaking check, 4/3/2 rounds). */
-export function Recorder({ recording, disabled, elapsed, goal, goalLabel, status, onToggle, onResend }: Props) {
+/** The learner's field for long answers (speaking check, 4/3/2 rounds): tap to start, tap to stop. */
+export function Recorder({
+  recording,
+  disabled,
+  elapsed,
+  goal,
+  goalLabel,
+  label = 'Bắt đầu nói',
+  status,
+  onToggle,
+  onResend,
+}: Props) {
   const pct = Math.min(100, (elapsed / goal) * 100);
   return (
-    <div className="recorder">
-      <button
-        className={`rec-btn${recording ? ' on' : ''}`}
-        onClick={onToggle}
-        disabled={disabled}
-        aria-label={recording ? 'Dừng và chấm' : 'Bắt đầu nói'}
-      >
-        {recording ? <StopIcon /> : <MicIcon />}
-      </button>
-      <div className="recorder-main">
-        <div className="recorder-time">
-          <span className="clock">{fmtClock(elapsed)}</span>
-          <span className="goal">{goalLabel}</span>
-        </div>
-        <div className={`recorder-bar${elapsed >= goal ? ' reached' : ''}`} aria-hidden>
-          <span style={{ width: `${pct}%` }} />
-        </div>
+    <div className={`you${disabled ? '' : ' live'}`}>
+      <div className="recorder-time">
         <StatusLine status={status} />
-        {onResend && (
-          <button className="btn btn-sm btn-primary recorder-resend" onClick={onResend}>
-            Gửi lại bản ghi vừa rồi
-          </button>
-        )}
+        <span className="clock">{fmtClock(elapsed)}</span>
       </div>
+      <div className="recorder-bar" aria-hidden>
+        <span style={{ width: `${pct}%` }} />
+      </div>
+      {onResend && (
+        <button className="mic resend" onClick={onResend}>
+          Gửi lại bản ghi vừa rồi
+        </button>
+      )}
+      <div className="mic-row">
+        <button
+          className={`mic${recording ? ' rec' : onResend ? ' quiet' : ''}`}
+          onClick={onToggle}
+          disabled={disabled}
+        >
+          {recording ? <StopIcon /> : <MicIcon size={24} />}
+          {recording ? 'Dừng và gửi' : disabled ? 'Đang đo…' : onResend ? 'Nói lại từ đầu' : label}
+        </button>
+      </div>
+      <p className="recorder-hint">{goalLabel}</p>
     </div>
   );
 }

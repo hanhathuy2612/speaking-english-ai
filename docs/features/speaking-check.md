@@ -15,7 +15,7 @@ Mục đích: trả lời câu hỏi "mình đã nói được chưa" bằng s�
 | API | `backend/app/api/routes/check.py` |
 | Lưu kết quả | bảng `checks`, `add_check()`, `list_checks()` trong `backend/app/services/history.py` |
 | Trang | `frontend/src/features/check/CheckPage.tsx`, `frontend/src/styles/check.css`, hàm thuần `frontend/src/lib/check.ts`; khối ghi âm `frontend/src/components/Recorder.tsx` |
-| Ô trên trang Lộ trình | `CheckCard` trong `frontend/src/features/roadmap/RoadmapPage.tsx` |
+| Dòng trên trang Lộ trình | `Today` trong `frontend/src/features/roadmap/RoadmapPage.tsx` |
 | Test | `backend/tests/test_check.py`, `frontend/src/lib/check.test.ts` |
 
 ## Tiêu chí (`evaluate()`)
@@ -48,11 +48,11 @@ Mục đích: trả lời câu hỏi "mình đã nói được chưa" bằng s�
 ## Trang `/check`
 
 - Bấm nút micro để bắt đầu, bấm lần nữa để dừng (`useMic` gọi `start()`/`stop()`, tắt phím Space). Mọi trang khác cũng bấm-bấm như vậy.
-- Đồng hồ và thanh tiến độ tới 2:00 (chuyển xanh khi đạt), tự dừng ở 2:30.
-- Kết quả: từng tiêu chí có dấu ✓/✗ kèm chữ (không chỉ dựa vào màu), giá trị đo, chữ máy nghe được.
+- Đồng hồ và thanh tiến độ tới 2:00, tự dừng ở 2:30.
+- Kết quả: từng tiêu chí có dấu ✓/✗ kèm chữ (không chỉ dựa vào màu), giá trị đo, chữ máy nghe được, và vạch nhịp nói cả bài, mỗi hàng 30 giây (xem [speech-metrics.md](speech-metrics.md)).
 - Kết quả còn có danh sách **chỗ bạn ngập ngừng giữa câu** (vài từ trước và sau mỗi khoảng nghỉ, kèm số giây) và gợi ý bài giảng của đúng dạng đề.
 - Dưới kết quả là khối "Học từ bài nói này" và "Nói lại đề này"; cuối trang có mục "Học cách nói 2 phút" (xem [talk-lessons.md](talk-lessons.md)).
-- Bảng các lần kiểm tra và dòng xu hướng "so với lần đầu" (`latestWithDelta(..., "lần đầu")`).
+- Danh sách các lần kiểm tra và dòng xu hướng "so với lần đầu" (`latestWithDelta(..., "lần đầu")`).
 
 ## Kiểm thử đầu cuối
 
