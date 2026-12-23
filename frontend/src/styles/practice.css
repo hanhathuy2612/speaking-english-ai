@@ -85,6 +85,16 @@
   }
 }
 
+/* Next to the navigation links there is no room for the bar: "Câu hỏi 2/4" says it. */
+@media (min-width: 961px) and (max-width: 1400px) {
+  .progress {
+    flex: none;
+  }
+  .progress-bar {
+    display: none;
+  }
+}
+
 /* ----- Sidebar ----- */
 .sidebar {
   min-height: 0;
@@ -525,6 +535,9 @@
 .input::placeholder {
   color: var(--text-3);
 }
+.composer-main .input {
+  flex: none; /* in this column flex: 1 would squeeze it to one line of text */
+}
 .composer-foot {
   display: flex;
   align-items: center;
@@ -733,4 +746,28 @@
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+}
+
+/* A message on its way (features/practice/Chat.tsx, Waiting) */
+.bubble.dots {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 48px;
+}
+.dots span {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--text-3);
+  animation: blink 1.2s ease-in-out infinite;
+}
+.dots span:nth-child(2) {
+  animation-delay: 0.2s;
+}
+.dots span:nth-child(3) {
+  animation-delay: 0.4s;
+}
+.dock-retry {
+  width: auto;
 }

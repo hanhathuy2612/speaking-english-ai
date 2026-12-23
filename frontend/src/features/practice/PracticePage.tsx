@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router';
 import { AppBar } from '../../components/AppBar';
 import { BookIcon, KeyboardIcon, MicIcon, TargetIcon } from '../../components/Icons';
 import { Sheet } from '../../components/Sheet';
-import { StatusLine } from '../../components/ui';
+import { type Status, StatusLine } from '../../components/ui';
 import { useMic } from '../../hooks/useMic';
 import '../../styles/practice.css';
 import { Chat } from './Chat';
@@ -11,10 +11,17 @@ import { CoachCard } from './CoachCard';
 import { Sidebar } from './Sidebar';
 import { useInterview } from './useInterview';
 
+const OPENING: Status = { text: 'Đang mở micro… hãy cho phép nếu trình duyệt hỏi', state: 'busy' };
+const RECORDING: Status = { text: 'Đang ghi âm… bấm lần nữa để gửi', state: 'recording' };
+const SENDING: Status = { text: 'Đang gửi…', state: 'busy' };
+const OFFLINE: Status = { text: 'Mất kết nối, đang nối lại… Buổi tập vẫn được giữ.', state: 'warn' };
+const LOST: Status = { text: 'Máy chủ không còn giữ buổi này. Bắt đầu lại bài để tập tiếp.', state: 'warn' };
+
 export function PracticePage() {
   const [params, setParams] = useSearchParams();
   const { state, actions } = useInterview(params.get('unit'));
   const { unit, progress, coach, shadow, retell } = state;
+  const saying = shadow.waiting || retell.waiting;
   const [typing, setTyping] = useState(false); // phones: the text box is hidden until asked for
   const [goals, setGoals] = useState(false); // phones: goal and phrases open in a bottom sheet
   const input = useRef<HTMLInputElement>(null);
@@ -24,15 +31,30 @@ export function PracticePage() {
   }, []);
 
   const mic = useMic({
-    onStart: actions.stopAudio,
+    // One answer at a time; after the last question only "Nói lại" and "Trả lời lại" still record.
+    disabled: state.busy || state.lost || (!!progress?.done && !saying),
+    onStart: () => actions.setQuiet(true),
     onRecorded: actions.sendRecording,
     onTooShort: () => actions.setStatus({ text: 'Ghi âm quá ngắn. Hãy nói hết câu rồi mới bấm dừng.', state: 'warn' }),
     onError: (msg) => actions.setStatus({ text: `Không mở được micro: ${msg}`, state: 'error' }),
   });
 
   useEffect(() => {
-    if (mic.recording) actions.setStatus({ text: 'Đang ghi âm… bấm lần nữa để gửi', state: 'recording' });
-  }, [mic.recording]); // only react to the recording flag; actions is a new object every render
+    if (mic.phase === 'idle') actions.setQuiet(false);
+  }, [mic.phase]); // only react to the phase; actions is a new object every render
+
+  const status =
+    mic.phase === 'recording'
+      ? RECORDING
+      : mic.phase === 'opening'
+        ? OPENING
+        : state.lost
+          ? LOST
+          : state.offline
+            ? OFFLINE
+            : mic.phase === 'closing'
+              ? SENDING
+              : state.status;
 
   useEffect(() => {
     if (typing) input.current?.focus();
@@ -40,11 +62,12 @@ export function PracticePage() {
 
   const onTyped = (e: KeyboardEvent<HTMLInputElement>) => {
     const text = e.currentTarget.value.trim();
-    if (e.key !== 'Enter' || !text) return;
+    if (e.key !== 'Enter' || !text || state.busy || state.lost || progress?.done) return;
     actions.sendText(text);
     e.currentTarget.value = '';
   };
 
+  const micOff = mic.phase === 'closing' || (mic.phase === 'idle' && mic.disabled);
   const done = progress ? (progress.done ? progress.n : progress.q - 1) : 0;
   const unitStatus = state.topics.flatMap((t) => t.units).find((u) => u.id === unit?.id);
   const lessonFirst = !!unit?.lesson && unitStatus?.lesson_done === 0;
@@ -61,28 +84,27 @@ export function PracticePage() {
     if (!mic.recording) void mic.start();
   };
   // Cancelling drops the recording: sent after the mode is cleared, it would count as a new answer.
-  const cancelShadow = () => {
+  const cancelSaying = () => {
     mic.cancel();
-    actions.cancelShadow();
+    actions.cancelSaying();
   };
-  const cancelRetell = () => {
+  const openUnit = (id: string) => {
     mic.cancel();
-    actions.cancelRetell();
+    actions.startUnit(id);
+    setParams({ unit: id }, { replace: true }); // reload keeps the same unit
   };
 
   // While re-saying the note or answering again, the coach card may be scrolled away: keep the target in sight.
   const target = !coach
     ? null
     : shadow.waiting
-      ? { label: 'Đọc lại câu mẫu', text: coach.text, cancel: cancelShadow }
+      ? { label: 'Đọc lại câu mẫu', text: coach.text }
       : retell.waiting
         ? {
             label: 'Trả lời lại, thêm các ý',
             text: (retell.result?.steps ?? coach.steps).map((st) => st.say).join('  ·  '),
-            cancel: cancelRetell,
           }
         : null;
-  const saying = !!target;
   useEffect(() => {
     if (saying) setTyping(false); // re-saying is spoken only (a typed message is always an answer)
   }, [saying]);
@@ -94,10 +116,7 @@ export function PracticePage() {
           className="select"
           aria-label="Chọn bài tập"
           value={state.unitId}
-          onChange={(e) => {
-            actions.startUnit(e.target.value);
-            setParams({ unit: e.target.value }, { replace: true }); // reload keeps the same unit
-          }}
+          onChange={(e) => openUnit(e.target.value)}
         >
           {state.topics.map((t) => (
             // Locked stages stay selectable here (e.g. an interview coming up); the roadmap shows the lock.
@@ -145,7 +164,7 @@ export function PracticePage() {
         {sidebar}
 
         <main className="stage">
-          {lessonFirst && unit && (
+          {lessonFirst && unit && state.lastMeTurn === null && (
             <div className="card lesson-first">
               <p>Bài này có bài giảng. Học trước để biết các câu nên dùng khi trả lời.</p>
               <Link className="btn btn-sm btn-primary" to={`/lesson/${encodeURIComponent(unit.id)}`}>
@@ -157,7 +176,14 @@ export function PracticePage() {
           <Chat
             items={state.items}
             partner={unit?.partner ?? 'Người phỏng vấn'}
-            onUndo={state.canUndo ? actions.undo : undefined}
+            waiting={state.waiting}
+            onUndo={state.canUndo && !state.busy && !state.lost && mic.phase === 'idle' ? actions.undo : undefined}
+            onReplay={mic.phase === 'idle' ? actions.replay : undefined}
+            next={state.next}
+            unitId={state.unitId}
+            onOpenUnit={openUnit}
+            onRestart={() => unit && openUnit(unit.id)}
+            tailResult={!!shadow.result || !!retell.result}
             tailKey={coach ? `${coach.text}|${!!shadow.result}|${!!retell.result}` : ''}
             tail={
               coach && (
@@ -165,12 +191,12 @@ export function PracticePage() {
                   coach={coach}
                   shadow={shadow}
                   onPlay={() => actions.playNote(coach.text)}
+                  loading={state.noteLoading}
                   onShadow={beginShadow}
-                  onCancelShadow={cancelShadow}
+                  onCancel={cancelSaying}
                   retell={retell}
                   onRetell={beginRetell}
-                  onCancelRetell={cancelRetell}
-                  mic={{ recording: mic.recording, busy: state.status.state === 'busy', toggle: mic.toggle }}
+                  mic={{ phase: mic.phase, busy: state.busy, off: state.lost, toggle: mic.toggle }}
                 />
               )
             }
@@ -183,10 +209,18 @@ export function PracticePage() {
                   <span className="dock-target-label">{target.label}</span>
                   <span>{target.text}</span>
                 </div>
-                <button className="btn btn-ghost btn-sm" onClick={target.cancel}>
+                <button className="btn btn-ghost btn-sm" onClick={cancelSaying}>
                   Hủy
                 </button>
               </div>
+            )}
+            {(state.lost || (!unit && state.status.state === 'error')) && (
+              <button
+                className="btn btn-primary dock-retry"
+                onClick={() => (state.lost && unit ? openUnit(unit.id) : void actions.open())}
+              >
+                {state.lost ? 'Bắt đầu lại bài này' : 'Thử lại'}
+              </button>
             )}
             <div className={`composer card${typing ? ' typing' : ''}`}>
               <button
@@ -198,8 +232,9 @@ export function PracticePage() {
                 <KeyboardIcon />
               </button>
               <button
-                className={`mic${mic.recording ? ' rec' : ''}`}
+                className={`mic${mic.recording ? ' rec' : mic.phase === 'opening' ? ' opening' : ''}`}
                 aria-label={mic.recording ? 'Đang ghi âm, bấm để gửi' : 'Bấm để nói'}
+                aria-disabled={micOff}
                 {...mic.buttonProps}
               >
                 <MicIcon />
@@ -215,7 +250,7 @@ export function PracticePage() {
                   onKeyDown={onTyped}
                 />
                 <div className="composer-foot">
-                  <StatusLine status={state.status} />
+                  <StatusLine status={status} />
                   <span className="hint">Bấm micro để nói (hoặc giữ phím Space)</span>
                 </div>
               </div>

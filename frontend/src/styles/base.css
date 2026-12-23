@@ -586,6 +586,14 @@ svg {
   background: var(--danger);
   color: #fff;
 }
+.mic.opening {
+  animation: blink 1s ease-in-out infinite;
+}
+.mic[aria-disabled='true'],
+.mic:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
 .mic.rec::after {
   content: '';
   position: absolute;
