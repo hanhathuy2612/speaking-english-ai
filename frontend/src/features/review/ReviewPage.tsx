@@ -4,8 +4,9 @@ import { api, playApi, postAudio } from '../../api/http';
 import type { ReviewAttempt, ReviewCard, ReviewState } from '../../api/types';
 import { AppBar } from '../../components/AppBar';
 import { Lead } from '../../components/Lead';
-import { CheckIcon, MicIcon, SpeakerIcon, XIcon } from '../../components/Icons';
+import { CheckIcon, SpeakerIcon, XIcon } from '../../components/Icons';
 import { LoadState } from '../../components/LoadState';
+import { MicButton, MicMeter } from '../../components/MicButton';
 import { Chip, type Status, StatusLine } from '../../components/ui';
 import { WordDiff } from '../../components/WordDiff';
 import { ReplayButton } from '../../components/ReplayButton';
@@ -20,7 +21,7 @@ type Tally = { good: number; again: number; nextDue: string[] };
 
 function Stats({ s }: { s: ReviewState['stats'] }) {
   return (
-    <div className="review-stats">
+    <div className="chips review-stats">
       <Chip tone={s.due ? 'warning' : 'success'}>
         {s.due ? `${s.due} thẻ đến hạn hôm nay` : 'Không còn thẻ đến hạn'}
       </Chip>
@@ -41,71 +42,76 @@ const KIND_LABEL: Record<ReviewCard['kind'], string> = {
   talk: 'Cụm từ nên học',
 };
 
-/** The front of a card: what to say. The NOTE stays hidden until revealed. */
-function Front({ c }: { c: ReviewCard }) {
+/** What to say from memory, and what the card shows about it. The answer stays hidden until revealed. */
+const ASK: Record<ReviewCard['kind'], { label: string; hint: string }> = {
+  note: { label: 'Lần trước bạn nói', hint: 'Nói lại câu này cho đúng và tự nhiên hơn, theo trí nhớ.' },
+  phrase: { label: 'Trả lời câu hỏi, có dùng mẫu câu này', hint: '' },
+  talk: { label: 'Cụm tiếng Anh có nghĩa', hint: 'Nói cụm đó theo trí nhớ, trong một câu về đề trên.' },
+};
+
+function Front({ c, revealed }: { c: ReviewCard; revealed: boolean }) {
+  const { label, hint } = ASK[c.kind];
   return (
     <>
-      <p className="eyebrow">
-        {c.unit_title} · {KIND_LABEL[c.kind]}
+      <p className="muted small">
+        <span lang="en">{c.unit_title}</span> · {KIND_LABEL[c.kind]}
       </p>
       <p className="review-question" lang="en">
         {c.question}
       </p>
-      {c.kind === 'talk' ? (
-        <div className="review-said">
-          <span className="review-label">Cụm tiếng Anh có nghĩa</span>
-          <p>{c.said}</p>
-          <span className="review-ask">Nói cụm đó theo trí nhớ, trong một câu về đề trên.</span>
-        </div>
-      ) : c.kind === 'note' ? (
-        <div className="review-said">
-          <span className="review-label">Lần trước bạn nói</span>
-          <p lang="en">{c.said}</p>
-          <span className="review-ask">Nói lại câu này cho đúng và tự nhiên hơn, theo trí nhớ.</span>
-        </div>
-      ) : (
-        <div className="review-said">
-          <span className="review-label">Trả lời câu hỏi, có dùng mẫu câu</span>
-          <p lang="en" className="review-phrase">
-            {c.target}
-          </p>
-        </div>
-      )}
+      <div>
+        <p className="review-label">{label}</p>
+        <p className="review-front" lang={c.kind === 'talk' ? undefined : 'en'}>
+          {c.kind === 'phrase' ? c.target : c.said}
+        </p>
+      </div>
+      {hint && !revealed && <p className="muted">{hint}</p>}
     </>
   );
 }
 
-/** The back: what was heard, the NOTE (word by word when spoken), and the suggested grade. */
-function Back({ c, a }: { c: ReviewCard; a: WithAudio<ReviewAttempt> | null }) {
+/** The back: the better sentence (word by word when spoken), what was heard, and the suggested grade. */
+function Back({ c, a, onListen }: { c: ReviewCard; a: WithAudio<ReviewAttempt> | null; onListen: () => void }) {
   return (
     <div className="review-back" aria-live="polite">
-      {a && (
-        <div className="review-heard">
-          <ReplayButton src={a.audio} />
-          <span>Máy nghe được: {a.heard || '(không nghe thấy gì)'}</span>
-        </div>
-      )}
       {c.kind !== 'phrase' ? (
-        <div className="review-answer">
-          <span className="review-label">{c.kind === 'talk' ? 'Cụm cần nhớ' : 'Cách nói tốt hơn (NOTE)'}</span>
-          {a?.items ? <WordDiff items={a.items} /> : <p lang="en">{c.target}</p>}
-          {a?.items && (
-            <p className="review-hint">
-              Từ gạch chân là chỗ bạn nói khác {c.kind === 'talk' ? 'cụm cần nhớ' : 'NOTE'}. Nói khác chưa chắc là sai:
-              nếu đúng ý và đúng ngữ pháp thì cứ chấm &quot;Nhớ được&quot;.
+        <>
+          <p className="review-label">{c.kind === 'talk' ? 'Cụm cần nhớ' : 'Cách nói tự nhiên hơn'}</p>
+          {a?.items ? (
+            <WordDiff items={a.items} />
+          ) : (
+            <p className="review-target" lang="en">
+              {c.target}
             </p>
           )}
-        </div>
+        </>
       ) : (
         a && (
-          <p className={`review-check ${a.phrase_used ? 'pass' : 'fail'}`}>
-            <span className="criterion-mark" aria-hidden>
-              {a.phrase_used ? <CheckIcon size={12} /> : <XIcon size={12} />}
+          <p className="review-check">
+            <span className={`tick ${a.phrase_used ? 'on' : 'no'}`} aria-hidden>
+              {a.phrase_used ? <CheckIcon /> : <XIcon />}
             </span>
             {a.phrase_used ? 'Có dùng mẫu câu' : 'Máy chưa nghe thấy mẫu câu'}
           </p>
         )
       )}
+      {a && (
+        <p className="muted small">
+          Máy nghe được: {a.heard ? <span lang="en">{a.heard}</span> : '(không nghe thấy gì)'}
+        </p>
+      )}
+      {a?.items && (
+        <p className="muted small">
+          Từ gạch chân là chỗ bạn nói khác. Khác chưa chắc là sai: nếu đúng ý và đúng ngữ pháp thì cứ chấm &quot;Nhớ
+          được&quot;.
+        </p>
+      )}
+      <div className="chips">
+        <button className="btn" onClick={onListen}>
+          <SpeakerIcon size={18} /> Nghe câu mẫu
+        </button>
+        <ReplayButton src={a?.audio} label="Nghe giọng bạn" />
+      </div>
     </div>
   );
 }
@@ -165,7 +171,7 @@ export function ReviewPage() {
     spaceKey: !!card && !revealed, // with the answer on screen, Space presses the focused button as usual
     disabled: busy,
     onStart: () => audio.current?.pause(),
-    onRecording: () => setStatus({ text: 'Đang ghi âm… bấm lần nữa khi nói xong', state: 'recording' }),
+    onRecording: () => setStatus({ text: 'Đang ghi âm', state: 'recording' }),
     onRecorded: (blob) => void submit(blob),
     onTooShort: () => setStatus({ text: 'Ghi âm quá ngắn, hãy nói hết rồi mới bấm dừng.', state: 'warn' }),
     onError: (msg) => setStatus({ text: `Không mở được micro: ${msg}`, state: 'error' }),
@@ -227,96 +233,95 @@ export function ReviewPage() {
 
   const today = localDay();
 
+  const suggest = attempt?.suggest ?? 'again';
   return (
     <>
       <AppBar />
-      <main className="review">
-        <div className="review-head">
+      <main className="page narrow review">
+        <div>
           <h1>{session ? 'Ôn lỗi của buổi này' : 'Ôn tập hôm nay'}</h1>
-          <Lead className="review-lead" summary="Nói lại theo trí nhớ trước, rồi mới xem đáp án.">
-            Mỗi câu bạn được sửa (NOTE) và mỗi mẫu câu bạn bỏ sót thành một thẻ. Hãy nói lại theo trí nhớ trước, rồi mới
-            xem đáp án, vì nhớ ra được mới là học thật. Nhớ được thì thẻ quay lại sau 1, 3, 7, 14, 30 ngày; chưa nhớ thì
-            ôn lại ngày mai. Bạn tự chấm; app chỉ gợi ý bằng mức trùng từ với NOTE, không dùng AI chấm.
+          <Lead summary="Nói lại theo trí nhớ trước, rồi mới xem đáp án.">
+            Mỗi câu bạn được sửa và mỗi mẫu câu bạn bỏ sót thành một thẻ. Hãy nói lại theo trí nhớ trước, rồi mới xem
+            đáp án, vì nhớ ra được mới là học thật. Nhớ được thì thẻ quay lại sau 1, 3, 7, 14, 30 ngày; chưa nhớ thì ôn
+            lại ngày mai. Bạn tự chấm; app chỉ gợi ý bằng mức trùng từ với câu mẫu, không dùng AI chấm.
           </Lead>
           {data && <Stats s={data.stats} />}
         </div>
 
         {(!data || error) && <LoadState error={error} onRetry={retry} cards={1} />}
-        {data && !data.enabled && (
-          <p className="card review-note">Lịch sử đang tắt (DATABASE_URL để trống), nên chưa có thẻ ôn nào.</p>
-        )}
+        {data && !data.enabled && <p>Lịch sử đang tắt (DATABASE_URL để trống), nên chưa có thẻ ôn nào.</p>}
 
         {card && (
-          <section className="card review-card" aria-label="Thẻ ôn">
-            <div className="review-progress">
-              <span>
-                Thẻ {pos + 1}/{queue.length}
-              </span>
-              {card.reviews > 0 && <span>đã ôn {card.reviews} lần</span>}
-            </div>
-            <Front c={card} />
-
-            {!revealed && (
-              <div className="review-mic">
-                <button
-                  className={`mic${mic.recording ? ' rec' : ''}`}
-                  {...mic.buttonProps}
-                  disabled={busy}
-                  aria-label={mic.recording ? 'Đang ghi âm, bấm để dừng' : 'Bấm để nói'}
-                >
-                  <MicIcon />
-                </button>
-                <div className="review-mic-text">
-                  <StatusLine
-                    status={status.text ? status : { text: 'Bấm micro để nói, bấm lần nữa khi xong.', state: '' }}
-                  />
-                  <button
-                    className="btn btn-ghost btn-sm"
-                    onClick={() => setRevealed(true)}
-                    disabled={busy || mic.recording}
-                  >
-                    Không nhớ, xem đáp án
-                  </button>
+          <>
+            <section className="box" aria-label="Thẻ ôn">
+              <div className="box-in">
+                <div className="review-progress">
+                  <span>
+                    Thẻ {pos + 1}/{queue.length}
+                    {card.reviews > 0 && `, đã ôn ${card.reviews} lần`}
+                  </span>
+                  <span className="steps-bar" aria-hidden>
+                    {queue.map((_, i) => (
+                      <i key={i} className={i < pos ? 'on' : i === pos ? 'now' : undefined} />
+                    ))}
+                  </span>
                 </div>
+                <Front c={card} revealed={revealed} />
+                {revealed && <Back c={card} a={attempt} onListen={listen} />}
               </div>
-            )}
 
-            {revealed && (
-              <>
-                <Back c={card} a={attempt} />
-                <div className="review-actions">
-                  <button className="btn btn-sm" onClick={listen}>
-                    <SpeakerIcon /> Nghe
-                  </button>
-                  <button className="btn btn-sm" onClick={() => (setAttempt(null), setRevealed(false))} disabled={busy}>
-                    Nói lại
-                  </button>
-                </div>
-                {/* The suggested grade (from the objective checks) is the highlighted one. */}
-                <div className="review-grade">
-                  <button
-                    className={`btn${attempt?.suggest === 'again' || !attempt ? ' btn-primary' : ''}`}
-                    onClick={() => void grade('again')}
-                    disabled={busy}
-                  >
-                    Chưa nhớ
-                  </button>
-                  <button
-                    className={`btn${attempt?.suggest === 'good' ? ' btn-primary' : ''}`}
-                    onClick={() => void grade('good')}
-                    disabled={busy}
-                  >
-                    Nhớ được
-                  </button>
-                </div>
-                {status.text && <StatusLine status={status} />}
-              </>
-            )}
-
-            <button className="btn btn-ghost btn-sm review-suspend" onClick={() => void suspend()} disabled={busy}>
+              <div className={`you${busy ? '' : ' live'}`}>
+                {revealed ? (
+                  <>
+                    <p className="mic-status">Bạn tự chấm nhé</p>
+                    {/* The suggested grade (from the objective checks) is the filled one. */}
+                    <div className="mic-row">
+                      <button
+                        className={`mic${suggest === 'again' ? '' : ' quiet'}`}
+                        onClick={() => void grade('again')}
+                        disabled={busy}
+                      >
+                        Chưa nhớ
+                      </button>
+                      <button
+                        className={`mic${suggest === 'good' ? '' : ' quiet'}`}
+                        onClick={() => void grade('good')}
+                        disabled={busy}
+                      >
+                        Nhớ được
+                      </button>
+                    </div>
+                    <button
+                      className="btn btn-ghost"
+                      onClick={() => (setAttempt(null), setRevealed(false))}
+                      disabled={busy}
+                    >
+                      Nói lại lần nữa
+                    </button>
+                    {status.text && <StatusLine status={status} />}
+                  </>
+                ) : (
+                  <>
+                    <StatusLine status={status.text ? status : { text: 'Nói theo trí nhớ', state: '' }} />
+                    <MicMeter mic={mic} />
+                    <div className="mic-row">
+                      <MicButton mic={mic} label={busy ? 'Đang nghe câu của bạn' : 'Bấm để nói'} />
+                    </div>
+                    <button
+                      className="btn btn-ghost"
+                      onClick={() => setRevealed(true)}
+                      disabled={busy || mic.recording}
+                    >
+                      Không nhớ, xem đáp án
+                    </button>
+                  </>
+                )}
+              </div>
+            </section>
+            <button className="btn btn-ghost review-suspend" onClick={() => void suspend()} disabled={busy}>
               Bỏ thẻ này
             </button>
-          </section>
+          </>
         )}
 
         {finished && (
@@ -339,7 +344,7 @@ export function ReviewPage() {
                 </p>
               </>
             )}
-            <div className="review-actions">
+            <div className="chips">
               {!session && data && data.stats.due > data.cards.length && (
                 <button className="btn btn-primary" onClick={retry}>
                   Ôn tiếp

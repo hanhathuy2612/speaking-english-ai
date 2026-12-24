@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { api, postAudio } from '../../api/http';
 import type { BenchItem } from '../../api/types';
 import { AppBar } from '../../components/AppBar';
-import { MicIcon } from '../../components/Icons';
+import { CheckIcon } from '../../components/Icons';
+import { MicButton, MicMeter } from '../../components/MicButton';
 import { Chip, type Status, StatusLine } from '../../components/ui';
 import { useMic } from '../../hooks/useMic';
 import '../../styles/bench.css';
@@ -49,8 +50,8 @@ export function BenchPage() {
   return (
     <>
       <AppBar />
-      <main className="bench">
-        <div className="bench-head">
+      <main className="page narrow bench">
+        <div>
           <h1>Đọc theo câu mẫu</h1>
           <p className="lead">
             Đọc tự nhiên như khi nói chuyện, không cần chậm hay cố phát âm chuẩn. Kết quả dùng để đo độ chính xác nhận
@@ -58,44 +59,40 @@ export function BenchPage() {
           </p>
         </div>
 
-        <section className="card reader">
-          <div className="reader-top">
-            <span className="eyebrow">{items.length > 0 && `Câu ${idx + 1}/${items.length}`}</span>
-            <Chip tone={allDone ? 'success' : ''}>
-              Đã thu {doneCount}/{items.length}
-            </Chip>
+        <section className="box">
+          <div className="box-in">
+            <div className="chips">
+              <span className="eyebrow">{items.length > 0 && `Câu ${idx + 1}/${items.length}`}</span>
+              <Chip tone={allDone ? 'success' : ''}>
+                Đã thu {doneCount}/{items.length}
+              </Chip>
+            </div>
+            <p className="bench-current" lang="en">
+              {items[idx]?.text}
+            </p>
           </div>
-          <p className="current">{items[idx]?.text}</p>
-          <div className="reader-actions">
-            <button
-              className={`mic${mic.recording ? ' rec' : ''}`}
-              aria-label={mic.recording ? 'Đang thu, bấm để lưu' : 'Bấm để đọc'}
-              {...mic.buttonProps}
-            >
-              <MicIcon />
-            </button>
-            <div>
-              <p className="talk-label">
-                {mic.recording ? 'Đang thu… bấm lần nữa để lưu' : 'Bấm nút (hoặc giữ phím Space) để đọc'}
-              </p>
-              <StatusLine status={status} />
+          <div className="you live">
+            <StatusLine status={status} />
+            <MicMeter mic={mic} />
+            <div className="mic-row">
+              <MicButton mic={mic} label="Bấm để đọc" stopLabel="Dừng và lưu" />
             </div>
           </div>
         </section>
 
-        <section className="card list-card">
-          <p className="eyebrow">Tất cả câu (bấm để thu lại)</p>
-          <ol className="list">
+        <section>
+          <h2>Tất cả câu</h2>
+          <p className="muted small">Bấm một câu để thu lại.</p>
+          <ol className="bench-list">
             {items.map((it, i) => (
-              <li
-                key={it.text}
-                className={[it.done && 'done', i === idx && 'active'].filter(Boolean).join(' ')}
-                tabIndex={0}
-                role="button"
-                onClick={() => setIdx(i)}
-                onKeyDown={(e) => e.key === 'Enter' && setIdx(i)}
-              >
-                {it.text}
+              <li key={it.text}>
+                <button aria-current={i === idx} onClick={() => setIdx(i)}>
+                  <span className={`tick${it.done ? ' on' : ''}`} aria-hidden>
+                    <CheckIcon />
+                  </span>
+                  <span lang="en">{it.text}</span>
+                  {it.done && <span className="sr-only">(đã thu)</span>}
+                </button>
               </li>
             ))}
           </ol>

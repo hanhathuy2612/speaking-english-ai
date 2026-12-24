@@ -4,7 +4,7 @@ import { api } from '../../api/http';
 import type { CheckRow, Stage, Topic, UnitStatus } from '../../api/types';
 import { AppBar } from '../../components/AppBar';
 import { Lead } from '../../components/Lead';
-import { CheckIcon, LockIcon, XIcon } from '../../components/Icons';
+import { BookIcon, CheckIcon, ChevronIcon, LockIcon, MicIcon, TargetIcon, XIcon } from '../../components/Icons';
 import { LoadState } from '../../components/LoadState';
 import { Chip } from '../../components/ui';
 import { useLoad } from '../../hooks/useLoad';
@@ -41,45 +41,115 @@ const PRACTICE = {
   },
 } as const;
 
-function UnitCard({ u, next, locked }: { u: UnitStatus; next: boolean; locked: boolean }) {
+const roomLink = (u: UnitStatus) => `/?unit=${encodeURIComponent(u.id)}`;
+
+/** What to do now, in the two fields: the next unit, or the stage's own exercise when no unit is open. */
+function Hero({ unit, stage }: { unit?: UnitStatus; stage?: Stage }) {
+  const practice = stage?.practice && PRACTICE[stage.practice];
+  if (unit) {
+    const learn = unit.lesson && !unit.lesson_done;
+    return (
+      <section className="hero" aria-label="Bài tiếp theo">
+        <div className="them live">
+          <p className="them-who">Bài tiếp theo</p>
+          <p className="them-line" lang="en">
+            {unit.title}
+          </p>
+          <p className="soft">{unit.goal}</p>
+        </div>
+        <div className="you live">
+          <p className="mic-status">
+            {learn ? 'Học trước các câu nên dùng' : unit.lesson ? 'Bạn đã học bài giảng' : `${unit.questions} câu hỏi`}
+          </p>
+          {learn ? (
+            <Link className="mic" to={unitLink(unit)}>
+              <BookIcon size={24} />
+              Học bài giảng
+            </Link>
+          ) : (
+            <Link className="mic" to={roomLink(unit)}>
+              <MicIcon size={24} />
+              Bắt đầu đóng vai
+            </Link>
+          )}
+          {unit.lesson && (
+            <Link className="btn btn-ghost" to={learn ? roomLink(unit) : unitLink(unit)}>
+              {learn ? 'Vào đóng vai luôn' : 'Xem lại bài giảng'}
+            </Link>
+          )}
+        </div>
+      </section>
+    );
+  }
+  // Every open unit is done: the stage's exercise, or the check that opens the next stage.
+  const step =
+    practice && stage.requirements.some((r) => !r.met && r.kind !== 'check')
+      ? practice
+      : stage?.requirements.some((r) => !r.met && r.kind === 'check')
+        ? {
+            to: '/check',
+            title: 'Làm bài kiểm tra nói',
+            text: 'Đạt mức của giai đoạn này thì giai đoạn sau mở ra.',
+            action: 'Làm bài kiểm tra',
+          }
+        : null;
+  if (!step) return null;
+  return (
+    <section className="hero" aria-label="Bước tiếp theo">
+      <div className="them live">
+        <p className="them-who">Bước tiếp theo</p>
+        <p className="them-line">{step.title}</p>
+        <p className="soft">{step.text}</p>
+      </div>
+      <div className="you live">
+        <Link className="mic" to={step.to}>
+          <MicIcon size={24} />
+          {step.action}
+        </Link>
+      </div>
+    </section>
+  );
+}
+
+function UnitRow({ u, next }: { u: UnitStatus; next: boolean }) {
   const st = unitState(u);
   const chip = STATE_CHIP[st];
   return (
-    <li className={`card unit-card ${st}${next ? ' next' : ''}`}>
-      <div className="unit-head">
-        <h3>{u.title}</h3>
-        {next ? <Chip tone="warning">Bài tiếp theo</Chip> : <Chip tone={chip.tone}>{chip.text}</Chip>}
-      </div>
-      <p className="unit-goal">{u.goal}</p>
-      <div className="unit-foot">
-        <span className="unit-meta">
-          {u.lesson ? `Bài giảng + ${u.questions} câu hỏi` : `${u.questions} câu hỏi`}
-          {u.sessions > 0 && ` · đã tập ${u.sessions} lần · gần nhất ${fmtDate(u.last_at!, false)}`}
+    <li>
+      <Link className={`unit-row${next ? ' next' : ''}`} to={unitLink(u)}>
+        <span className={`tick${st === 'done' ? ' on' : ''}`} aria-hidden>
+          <CheckIcon />
         </span>
-        <Link className={`btn btn-sm${next ? ' btn-primary' : locked ? ' btn-ghost' : ''}`} to={unitLink(u)}>
-          {locked ? 'Tập trước' : st === 'new' ? 'Bắt đầu' : 'Luyện lại'}
-        </Link>
-      </div>
+        <span className="row-main">
+          <span className="unit-title" lang="en">
+            {u.title}
+          </span>
+          <span className="muted small">{u.goal}</span>
+          <span className="muted small">
+            {u.lesson ? `Bài giảng + ${u.questions} câu hỏi` : `${u.questions} câu hỏi`}
+            {u.sessions > 0 && `, đã tập ${u.sessions} lần, gần nhất ${fmtDate(u.last_at!, false)}`}
+          </span>
+        </span>
+        <Chip tone={next ? 'warning' : chip.tone}>{next ? 'Bài tiếp theo' : chip.text}</Chip>
+      </Link>
     </li>
   );
 }
 
-function TopicBlock({ t, nextId, locked }: { t: Topic; nextId: string | null; locked: boolean }) {
+function TopicBlock({ t, nextId }: { t: Topic; nextId: string | null }) {
   const done = t.units.filter((u) => u.done).length;
   return (
-    <div className="topic">
+    <div>
       <div className="topic-head">
-        <div className="topic-text">
-          <h3>{t.title}</h3>
-          <p>{t.description}</p>
-        </div>
-        <Chip tone={done === t.units.length ? 'success' : ''}>
+        <h3>{t.title}</h3>
+        <span className="muted small">
           {done}/{t.units.length} bài
-        </Chip>
+        </span>
       </div>
-      <ul className="unit-grid">
+      <p className="muted small">{t.description}</p>
+      <ul className="unit-list">
         {t.units.map((u) => (
-          <UnitCard key={u.id} u={u} next={u.id === nextId} locked={locked} />
+          <UnitRow key={u.id} u={u} next={u.id === nextId} />
         ))}
       </ul>
     </div>
@@ -91,108 +161,105 @@ function StageSection({ s, index, nextId }: { s: Stage; index: number; nextId: s
   const locked = s.status === 'locked';
   const checkMissing = s.requirements.some((r) => r.kind === 'check' && !r.met);
   const practice = s.practice && PRACTICE[s.practice];
-  const body = (
-    <div className="stage-body">
-      {practice && (
-        <div className="card practice-card">
-          <div>
-            <h3>{practice.title}</h3>
-            <p>{practice.text}</p>
-          </div>
-          <Link className={`btn btn-sm${s.status === 'current' ? ' btn-primary' : ''}`} to={practice.to}>
-            {practice.action}
-          </Link>
-        </div>
-      )}
-      {s.topics.map((t) => (
-        <TopicBlock key={t.id} t={t} nextId={nextId} locked={locked} />
-      ))}
-    </div>
-  );
+  const units = s.topics.flatMap((t) => t.units);
   return (
-    <section className={`stage stage-${s.status}`} aria-labelledby={`stage-${s.id}`}>
-      <div className="stage-head">
-        <span className={`stage-step stage-step-${s.status}`} aria-hidden>
-          {s.status === 'passed' ? <CheckIcon size={14} /> : locked ? <LockIcon /> : index + 1}
+    <details className="stage" open={s.status === 'current'}>
+      <summary>
+        <span className={`num-box ${s.status}`} aria-hidden>
+          {s.status === 'passed' ? <CheckIcon size={18} width={3} /> : locked ? <LockIcon size={18} /> : index + 1}
         </span>
-        <div className="stage-text">
-          <h2 id={`stage-${s.id}`}>
+        <span className="row-main">
+          <h2>
             Giai đoạn {index + 1}: {s.title}
           </h2>
-          <p>{s.goal}</p>
-        </div>
+          <span className="muted small">
+            {units.length
+              ? `${units.filter((u) => u.done).length}/${units.length} bài đã hoàn thành`
+              : practice && practice.title}
+          </span>
+        </span>
         <Chip tone={chip.tone}>{chip.text}</Chip>
-      </div>
+        <ChevronIcon size={20} />
+      </summary>
 
-      {s.requirements.length > 0 && (
-        <div className="stage-gate">
-          <p className="eyebrow">{locked ? 'Để qua giai đoạn này, cần' : 'Tiêu chí qua giai đoạn'}</p>
-          <ul className="criteria">
-            {s.requirements.map((r, i) => {
-              const { label, value } = requirementText(r);
-              return (
-                <li key={i} className={r.met ? 'pass' : 'fail'}>
-                  <span className="criterion-mark" aria-hidden>
-                    {r.met ? <CheckIcon size={12} /> : <XIcon size={12} />}
-                  </span>
-                  <span className="criterion-label">
-                    {label}
-                    <span className="sr-only">{r.met ? ': đạt' : ': chưa đạt'}</span>
-                  </span>
-                  <span className="criterion-value">{value}</span>
-                </li>
-              );
-            })}
-          </ul>
-          {s.status === 'current' && checkMissing && (
-            <Link className="btn btn-sm stage-check-link" to="/check">
-              Làm bài kiểm tra nói
+      <div className="stage-body">
+        <p className="stage-goal">{s.goal}</p>
+        {s.requirements.length > 0 && (
+          <div>
+            <h3>{s.status === 'passed' ? 'Tiêu chí của giai đoạn' : 'Để qua giai đoạn này'}</h3>
+            <ul className="criteria">
+              {s.requirements.map((r, i) => {
+                const { label, value } = requirementText(r);
+                return (
+                  <li key={i}>
+                    <span className={`tick ${r.met ? 'on' : 'no'}`} aria-hidden>
+                      {r.met ? <CheckIcon /> : <XIcon />}
+                    </span>
+                    <span>
+                      {label}
+                      <span className="sr-only">{r.met ? ': đạt' : ': chưa đạt'}</span>
+                    </span>
+                    <span className="criterion-value">{value}</span>
+                  </li>
+                );
+              })}
+            </ul>
+            {s.status === 'current' && checkMissing && (
+              <Link className="btn stage-link" to="/check">
+                <TargetIcon size={18} />
+                Làm bài kiểm tra nói
+              </Link>
+            )}
+          </div>
+        )}
+        {practice && (
+          <div>
+            <h3>{practice.title}</h3>
+            <p className="muted">{practice.text}</p>
+            <Link className="btn stage-link" to={practice.to}>
+              {practice.action}
             </Link>
-          )}
-        </div>
-      )}
-
-      {s.status === 'current' ? (
-        body
-      ) : (
-        <details className="stage-more">
-          <summary>{locked ? 'Xem trước nội dung (vẫn tập trước được)' : 'Xem lại nội dung'}</summary>
-          {body}
-        </details>
-      )}
-    </section>
+          </div>
+        )}
+        {locked && units.length > 0 && <p className="muted">Giai đoạn này chưa mở, nhưng bạn vẫn tập trước được.</p>}
+        {s.topics.map((t) => (
+          <TopicBlock key={t.id} t={t} nextId={nextId} />
+        ))}
+      </div>
+    </details>
   );
 }
 
-/** Speaking check status: the placement test first, then the latest result. */
-function CheckCard({ checks }: { checks: CheckRow[] }) {
+/** Cards due today and the speaking check: the placement test first, then the latest result. */
+function Today({ due, checks }: { due: number; checks: CheckRow[] }) {
   const last = checks[checks.length - 1];
   return (
-    <section className="card check-card" aria-label="Bài kiểm tra nói">
-      <div className="check-card-text">
-        <p className="eyebrow">Bài kiểm tra nói</p>
-        {last ? (
-          <>
-            <h2>
-              Lần gần nhất đạt {last.passed}/{last.total} tiêu chí
-            </h2>
-            <p>
-              {fmtDate(last.created_at, false)} · nói {fmtClock(last.duration_s)} · {fmtNum(last.wpm_speaking)} từ/phút
-              khi nói · {fmtNum(last.hesitations_per_100)} lần ngập ngừng / 100 từ. Kết quả này quyết định bạn qua giai
-              đoạn 2, 3 và 4.
-            </p>
-          </>
-        ) : (
-          <>
-            <h2>Bắt đầu bằng bài kiểm tra đầu vào</h2>
-            <p>Nói 2 phút về một đề chưa chuẩn bị để lấy số đo ban đầu. App chỉ đo, không dùng AI chấm.</p>
-          </>
-        )}
-      </div>
-      <Link className={`btn${last ? '' : ' btn-primary'}`} to="/check">
-        {last ? 'Kiểm tra lại' : 'Làm bài đầu vào'}
-      </Link>
-    </section>
+    <div className="today">
+      <section aria-label="Ôn tập">
+        <span className="figure-value">{due}</span>
+        <div className="row-main">
+          <b>{due ? 'thẻ ôn đến hạn hôm nay' : 'thẻ ôn đến hạn, bạn đã ôn hết'}</b>
+          <p className="muted small">Câu bạn từng được sửa và mẫu câu chưa dùng</p>
+        </div>
+        <Link className="btn" to="/review">
+          Ôn tập
+        </Link>
+      </section>
+      <section aria-label="Bài kiểm tra nói">
+        <span className="figure-value">{last ? `${last.passed}/${last.total}` : '0'}</span>
+        <div className="row-main">
+          <b>{last ? 'tiêu chí kiểm tra đã đạt' : 'bài kiểm tra nói đã làm'}</b>
+          <p className="muted small">
+            {last
+              ? `${fmtDate(last.created_at, false)}: nói ${fmtClock(last.duration_s)}, ${fmtNum(last.wpm_speaking)} từ/phút khi nói, ${fmtNum(last.hesitations_per_100)} lần ngập ngừng / 100 từ`
+              : 'Nói 2 phút về một đề chưa chuẩn bị để lấy số đo ban đầu.'}
+          </p>
+        </div>
+        <Link className={`btn${last ? '' : ' btn-primary'}`} to="/check">
+          {last ? 'Kiểm tra lại' : 'Bắt đầu'}
+        </Link>
+      </section>
+    </div>
   );
 }
 
@@ -200,54 +267,59 @@ export function RoadmapPage() {
   const [stages, setStages] = useState<Stage[] | null>(null);
   const [nextId, setNextId] = useState<string | null>(null);
   const [checks, setChecks] = useState<CheckRow[] | null>(null);
+  const [due, setDue] = useState(0);
 
   useEffect(() => {
     document.title = 'Lộ trình luyện nói';
   }, []);
 
-  // Both together: the check card sits above the stages and would push them down if it came later.
+  // All together: what sits above the stages would push them down if it came later.
   const { error, retry } = useLoad(
     useCallback(async () => {
-      const [data, check] = await Promise.all([
+      const [data, check, review] = await Promise.all([
         api<{ stages: Stage[]; next_unit: string | null }>('/api/stages'),
         api<{ checks: CheckRow[] }>('/api/check'),
+        api<{ due: number }>('/api/review/count'),
       ]);
       setStages(data.stages);
       setNextId(data.next_unit);
       setChecks(check.checks);
+      setDue(review.due);
     }, []),
   );
 
   const passed = stages?.filter((s) => s.status === 'passed').length ?? 0;
+  const next = stages?.flatMap((s) => s.topics.flatMap((t) => t.units)).find((u) => u.id === nextId);
 
   return (
     <>
       <AppBar />
-      <main className="roadmap">
-        <div className="roadmap-head">
-          <h1>Lộ trình luyện nói</h1>
-          <Lead className="roadmap-lead" summary="Năm giai đoạn, đi lần lượt. Đạt đủ tiêu chí thì mở giai đoạn sau.">
-            Năm giai đoạn, đi lần lượt. Một giai đoạn chỉ mở khi giai đoạn trước đạt đủ tiêu chí, và tiêu chí là số đo:
-            bài đã hoàn thành, độ chính xác khi đọc, kết quả bài kiểm tra nói. Mức kiểm tra tăng dần qua từng giai đoạn,
-            tới mức đích ở giai đoạn 4. Cần luyện gấp một bài chưa mở (ví dụ sắp phỏng vấn) thì vẫn chọn được ở Phòng
-            tập.
-          </Lead>
-          {stages && (
-            <div className="roadmap-progress">
-              <div className="roadmap-bar" aria-hidden>
-                <span style={{ width: `${(passed / stages.length) * 100}%` }} />
-              </div>
-              <span>
+      <main className="page roadmap">
+        <div>
+          <div className="roadmap-head">
+            <h1>Lộ trình luyện nói</h1>
+            {stages && (
+              <span className="muted">
                 Đã qua {passed}/{stages.length} giai đoạn
               </span>
-            </div>
-          )}
+            )}
+          </div>
+          <Lead summary="Năm giai đoạn, đi lần lượt. Đạt đủ tiêu chí thì mở giai đoạn sau.">
+            Một giai đoạn chỉ mở khi giai đoạn trước đạt đủ tiêu chí, và tiêu chí là số đo: bài đã hoàn thành, độ chính
+            xác khi đọc, kết quả bài kiểm tra nói. Mức kiểm tra tăng dần qua từng giai đoạn, tới mức đích ở giai đoạn 4.
+            Cần luyện gấp một bài chưa mở (ví dụ sắp phỏng vấn) thì vẫn chọn được ở Phòng tập.
+          </Lead>
         </div>
         {!stages && <LoadState error={error} onRetry={retry} cards={3} />}
-        {checks && <CheckCard checks={checks} />}
-        {stages?.map((s, i) => (
-          <StageSection key={s.id} s={s} index={i} nextId={nextId} />
-        ))}
+        {stages && <Hero unit={next} stage={stages.find((s) => s.status === 'current')} />}
+        {checks && <Today due={due} checks={checks} />}
+        {stages && (
+          <div>
+            {stages.map((s, i) => (
+              <StageSection key={s.id} s={s} index={i} nextId={nextId} />
+            ))}
+          </div>
+        )}
       </main>
     </>
   );

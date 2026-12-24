@@ -65,7 +65,7 @@ export function SignupPage() {
           onChange={(e) => setPassword(e.target.value)}
         />
         <FormError error={error} />
-        <button className="btn btn-primary auth-submit" disabled={busy}>
+        <button className="mic auth-submit" disabled={busy}>
           {busy ? 'Đang gửi…' : 'Tạo tài khoản'}
         </button>
       </form>
@@ -132,7 +132,7 @@ export function VerifyPage() {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
           />
-          <button className="btn btn-primary auth-submit">Gửi lại email xác nhận</button>
+          <button className="mic auth-submit">Gửi lại email xác nhận</button>
         </form>
       )}
       <Link to="/login">Về trang đăng nhập</Link>
@@ -170,7 +170,7 @@ export function ForgotPage() {
             onChange={(e) => setEmail(e.target.value)}
           />
           <FormError error={error} />
-          <button className="btn btn-primary auth-submit">Gửi link đặt lại mật khẩu</button>
+          <button className="mic auth-submit">Gửi link đặt lại mật khẩu</button>
         </form>
       )}
       <Link to="/login">Về trang đăng nhập</Link>
@@ -219,7 +219,7 @@ export function ResetPage() {
           onChange={(e) => setAgain(e.target.value)}
         />
         <FormError error={error} />
-        <button className="btn btn-primary auth-submit">Đặt mật khẩu</button>
+        <button className="mic auth-submit">Đặt mật khẩu</button>
       </form>
       <Link to="/forgot">Gửi lại link</Link>
     </AuthLayout>

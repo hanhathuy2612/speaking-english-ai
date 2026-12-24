@@ -154,7 +154,7 @@ export function ContentPage() {
   return (
     <>
       <AppBar />
-      <main className="admin">
+      <main className="page admin">
         <h1>Quản trị</h1>
         <AdminNav />
         <p className="admin-hint">

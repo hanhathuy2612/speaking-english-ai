@@ -1,43 +1,53 @@
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router';
 import { api } from '../api/http';
 import { useAuth } from '../auth/AuthContext';
-import { ChatIcon, MapIcon, MenuIcon, MoreIcon, RepeatIcon, UserIcon, WaveIcon } from './Icons';
+import {
+  ChartIcon,
+  ChatIcon,
+  ClockIcon,
+  MapIcon,
+  MoreIcon,
+  RepeatIcon,
+  SlidersIcon,
+  TargetIcon,
+  UserIcon,
+  WaveIcon,
+} from './Icons';
 import { Sheet } from './Sheet';
 
+/** `tab`: also in the bottom tab bar on phones, under this shorter name; the others are under "Thêm". */
 const NAV = [
-  { to: '/', label: 'Phòng tập' },
-  { to: '/review', label: 'Ôn tập' },
-  { to: '/roadmap', label: 'Lộ trình' },
-  { to: '/sounds', label: 'Phát âm' },
-  { to: '/fluency', label: 'Nói dài' },
-  { to: '/check', label: 'Kiểm tra' },
-  { to: '/history', label: 'Tiến bộ' },
+  { to: '/roadmap', label: 'Lộ trình', tab: 'Lộ trình', icon: <MapIcon /> },
+  { to: '/', label: 'Phòng tập', tab: 'Luyện', icon: <ChatIcon size={22} /> },
+  { to: '/review', label: 'Ôn tập', tab: 'Ôn tập', icon: <RepeatIcon /> },
+  { to: '/sounds', label: 'Phát âm', tab: 'Phát âm', icon: <WaveIcon /> },
+  { to: '/fluency', label: 'Nói dài', icon: <ClockIcon /> },
+  { to: '/check', label: 'Kiểm tra', icon: <TargetIcon size={22} /> },
+  { to: '/history', label: 'Tiến bộ', icon: <ChartIcon /> },
 ];
-const ADMIN = { to: '/admin', label: 'Quản trị' }; // only for the admin role; active on every /admin page
+const ADMIN = { to: '/admin', label: 'Quản trị', icon: <SlidersIcon /> }; // only for the admin role; active on every /admin page
+const ACCOUNT = { to: '/account', label: 'Tài khoản', icon: <UserIcon size={22} /> };
 
-/** Bottom tab bar on phones (styles/base.css, .tabbar): the four daily pages, the rest under "Thêm". */
-const TABS = [
-  { to: '/roadmap', label: 'Lộ trình', icon: <MapIcon /> },
-  { to: '/', label: 'Luyện', icon: <ChatIcon size={22} /> },
-  { to: '/review', label: 'Ôn tập', icon: <RepeatIcon /> },
-  { to: '/sounds', label: 'Phát âm', icon: <WaveIcon /> },
-];
+export function BrandMark() {
+  return (
+    <span className="brand-mark" aria-hidden>
+      <i style={{ width: 6 }} />
+      <i style={{ width: 11 }} />
+      <i style={{ width: 4 }} />
+    </span>
+  );
+}
 
 /**
- * Top bar shared by every page. `children` go between the brand and the navigation.
- * On narrow screens the links collapse into a menu button (styles/base.css, .nav-toggle),
- * and on phones they move to a tab bar at the bottom.
+ * Navigation shared by every page: a rail on the left, on phones a tab bar at the bottom (styles/base.css).
+ * `tabs={false}`: no tab bar (the lecture keeps the bottom for its microphone).
  */
-export function AppBar({ children }: { children?: ReactNode }) {
-  const [open, setOpen] = useState(false);
+export function AppBar({ tabs = true }: { tabs?: boolean }) {
   const { pathname } = useLocation();
   const { user } = useAuth();
   const nav = user?.role === 'admin' ? [...NAV, ADMIN] : NAV;
-  const more = [...nav.filter((n) => !TABS.some((t) => t.to === n.to)), { to: '/account', label: 'Tài khoản' }];
-  const wrap = useRef<HTMLDivElement>(null);
-  const current =
-    nav.find((n) => n.to === pathname || (n.to === '/admin' && pathname.startsWith('/admin/')))?.label ?? 'Menu';
+  const more = [...nav.filter((n) => !('tab' in n)), ACCOUNT];
   const [due, setDue] = useState(0);
   const [moreOpen, setMoreOpen] = useState(false);
 
@@ -52,98 +62,59 @@ export function AppBar({ children }: { children?: ReactNode }) {
     };
   }, [pathname]);
 
-  useEffect(() => {
-    setOpen(false);
-    setMoreOpen(false);
-  }, [pathname]);
+  useEffect(() => setMoreOpen(false), [pathname]);
 
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
-    const onClick = (e: MouseEvent) => !wrap.current?.contains(e.target as Node) && setOpen(false);
-    document.addEventListener('keydown', onKey);
-    document.addEventListener('click', onClick);
-    return () => {
-      document.removeEventListener('keydown', onKey);
-      document.removeEventListener('click', onClick);
-    };
-  }, [open]);
+  const badge = due > 0 && (
+    <span className="nav-badge" aria-label={`${due} thẻ đến hạn`}>
+      {due}
+    </span>
+  );
+  // NavLink sets aria-current="page" on the active route, which the CSS highlights.
+  const link = (n: { to: string; label: string; icon: ReactNode }) => (
+    <NavLink key={n.to} to={n.to} end={n.to !== '/admin'} className="nav-link">
+      {n.icon}
+      <span>{n.label}</span>
+      {n.to === '/review' && badge}
+    </NavLink>
+  );
 
   return (
-    <header className="appbar">
-      <Link className="brand" to="/">
-        <span className="brand-mark" aria-hidden>
-          <ChatIcon />
-        </span>
-        <span className="brand-name">Phòng tập nói</span>
-      </Link>
-      {children}
-      <div className="appbar-spacer" />
-      <div className="nav-wrap" ref={wrap}>
-        <button
-          className="btn btn-ghost btn-sm nav-toggle"
-          aria-expanded={open}
-          aria-controls="main-nav"
-          aria-label={`Menu, đang ở: ${current}${due ? `, ${due} thẻ ôn đến hạn` : ''}`}
-          onClick={() => setOpen((o) => !o)}
-        >
-          <MenuIcon />
-          <span className="nav-toggle-label">{current}</span>
-          {due > 0 && (
-            <span className="nav-badge" aria-hidden>
-              {due}
-            </span>
-          )}
-        </button>
-        <nav id="main-nav" className={`nav${open ? ' open' : ''}`} aria-label="Các trang">
-          {nav.map((n) => (
-            // NavLink sets aria-current="page" on the active route, which the CSS highlights.
-            <NavLink key={n.to} to={n.to} end={n.to !== '/admin'} className="btn btn-ghost btn-sm">
-              {n.label}
-              {n.to === '/review' && due > 0 && (
-                <span className="nav-badge" aria-label={`${due} thẻ đến hạn`}>
-                  {due}
-                </span>
-              )}
-            </NavLink>
-          ))}
-        </nav>
-      </div>
-      {user && (
-        <NavLink to="/account" className="btn btn-ghost btn-sm account-link" aria-label={`Tài khoản: ${user.name}`}>
-          <UserIcon />
-          <span className="account-name">{user.name}</span>
-        </NavLink>
-      )}
-
-      <nav className="tabbar" aria-label="Các trang chính">
-        {TABS.map((t) => (
-          <NavLink key={t.to} to={t.to} end className="tab">
-            {t.icon}
-            <span>{t.label}</span>
-            {t.to === '/review' && due > 0 && (
-              <span className="nav-badge" aria-label={`${due} thẻ đến hạn`}>
-                {due}
-              </span>
-            )}
-          </NavLink>
-        ))}
-        <button
-          className={`tab${more.some((n) => n.to === pathname) || pathname.startsWith('/admin/') ? ' on' : ''}`}
-          aria-haspopup="dialog"
-          onClick={() => setMoreOpen(true)}
-        >
-          <MoreIcon />
-          <span>Thêm</span>
-        </button>
+    <header>
+      <nav className="rail" aria-label="Các trang">
+        <Link className="brand" to="/">
+          <BrandMark />
+          Phòng tập nói
+        </Link>
+        {nav.map(link)}
+        <span className="rail-end" />
+        {user && link({ ...ACCOUNT, label: user.name || ACCOUNT.label })}
       </nav>
+
+      {tabs && (
+        <nav className="tabbar" aria-label="Các trang chính">
+          {NAV.map(
+            (n) =>
+              n.tab && (
+                <NavLink key={n.to} to={n.to} end className="tab">
+                  {n.icon}
+                  <span>{n.tab}</span>
+                  {n.to === '/review' && badge}
+                </NavLink>
+              ),
+          )}
+          <button
+            className={`tab${more.some((n) => n.to === pathname) || pathname.startsWith('/admin/') ? ' on' : ''}`}
+            aria-haspopup="dialog"
+            onClick={() => setMoreOpen(true)}
+          >
+            <MoreIcon />
+            <span>Thêm</span>
+          </button>
+        </nav>
+      )}
       <Sheet open={moreOpen} onClose={() => setMoreOpen(false)} title="Thêm">
         <nav className="more-nav" aria-label="Các trang khác">
-          {more.map((n) => (
-            <NavLink key={n.to} to={n.to} end={n.to !== '/admin'} className="btn">
-              {n.label}
-            </NavLink>
-          ))}
+          {more.map(link)}
         </nav>
       </Sheet>
     </header>

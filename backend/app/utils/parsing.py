@@ -110,6 +110,15 @@ def hesitation_pauses(words: list[dict]) -> int:
     return len(hesitation_points(words))
 
 
+def word_beats(words: list[dict]) -> list[list[float]]:
+    """[start, end] of every word in seconds from the first one: what the rhythm strip draws
+    (docs/features/speech-metrics.md). float(): Whisper times are numpy floats, which JSON refuses."""
+    if not words:
+        return []
+    start = float(words[0]["s"])
+    return [[round(float(w["s"]) - start, 2), round(float(w["e"]) - start, 2)] for w in words]
+
+
 def speech_metrics(words: list[dict]) -> dict:
     """words: [{'w','s','e','p'}] (word, start, end, recognition probability).
 
@@ -117,7 +126,7 @@ def speech_metrics(words: list[dict]) -> dict:
     Short answers (under SHORT_ANSWER_WORDS words) get no rate (None).
     """
     if not words:
-        return {"words": 0, "wpm": None, "wpm_speaking": None, "long_pauses": 0, "low_conf": []}
+        return {"words": 0, "wpm": None, "wpm_speaking": None, "long_pauses": 0, "low_conf": [], "beats": []}
     duration = max(words[-1]["e"] - words[0]["s"], 0.1)
     gaps = [b["s"] - a["e"] for a, b in zip(words, words[1:])]
     long_gaps = [g for g in gaps if g > LONG_PAUSE_S]
@@ -135,4 +144,5 @@ def speech_metrics(words: list[dict]) -> dict:
         "wpm_speaking": None if short else round(len(words) / speaking * 60),
         "long_pauses": len(long_gaps),
         "low_conf": low_conf[:6],
+        "beats": word_beats(words),
     }

@@ -178,6 +178,8 @@ export function useMic({
     else if (!blocked.current) void start();
   }, [start, stop]);
   const buttonProps = { onClick: toggle };
+  /** The open microphone, for the live strip (components/Rhythm.tsx). */
+  const live = useCallback(() => stream.current, []);
 
-  return { phase, disabled, recording: phase === 'recording', start, stop, cancel, toggle, buttonProps };
+  return { phase, disabled, recording: phase === 'recording', start, stop, cancel, toggle, buttonProps, stream: live };
 }

@@ -1,5 +1,9 @@
 """Pure-logic tests, no model or network needed. Run from backend/: python -m pytest"""
 
+import json
+
+import numpy as np
+
 from app.utils.parsing import (
     has_cjk,
     hesitation_pauses,
@@ -90,6 +94,17 @@ def test_metrics_speaking_rate_excludes_long_pauses():
     m = speech_metrics(words)
     assert m["long_pauses"] == 1
     assert m["wpm"] == round(12 / 6.8 * 60) and m["wpm_speaking"] == round(12 / 4.8 * 60)
+
+
+def test_beats_are_word_times_from_the_first_word():
+    words = [
+        {"w": "hello", "s": np.float64(1.5), "e": np.float64(1.9), "p": 0.9},
+        {"w": "there", "s": np.float64(3.0), "e": np.float64(3.25), "p": 0.9},
+    ]
+    beats = speech_metrics(words)["beats"]
+    assert beats == [[0.0, 0.4], [1.5, 1.75]]
+    assert json.dumps(beats)  # plain floats: numpy ones cannot be sent to the browser
+    assert speech_metrics([])["beats"] == []
 
 
 def test_low_conf_keeps_content_words_beyond_first_five():

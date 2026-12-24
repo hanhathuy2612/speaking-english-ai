@@ -39,12 +39,13 @@ frontend/                # React + TypeScript + Vite; build vào frontend/dist (
                          #   chưa đăng nhập: /login , /signup , /forgot , /verify , /reset
     api/                 # types.ts (kiểu dữ liệu API + giao thức WebSocket), http.ts (gọi JSON, 401 thì về trang đăng nhập)
     auth/                # AuthContext (người đang đăng nhập), guards (RequireAuth, RequireAdmin, GuestOnly)
-    components/          # AppBar (+ thanh tab trên điện thoại), Icons, ui (Chip, StatusLine), WordDiff, Recorder, ReplayButton (nghe lại), Sheet, Lead
+    components/          # AppBar (cột trái, thanh tab trên điện thoại), Icons, ui (Chip, StatusLine), MicButton, Rhythm (vạch nhịp nói), WordDiff, Recorder, ReplayButton (nghe lại), Sheet, Lead
     hooks/               # useMic (ghi âm bấm-bấm), useAudioQueue (phát MP3), useTeacherVoice (giọng giáo viên), useRecordings (bản ghi để nghe lại)
     features/            # practice/ (useInterview + các component), lesson/ (bài giảng), review/, roadmap/, sounds/, fluency/, check/, talk/, history/, bench/,
                          #   auth/ (đăng nhập, đăng ký), account/, admin/
     lib/                 # hàm thuần + test Vitest
-    styles/              # base.css (token, component chung, bảng), practice.css, lesson.css, review.css, roadmap.css, sounds.css, fluency.css, check.css, talk.css, history.css, bench.css,
+    assets/fonts/        # font tự phục vụ (OFL)
+    styles/              # fonts.css, base.css (token, component chung, bảng), practice.css, lesson.css, review.css, roadmap.css, sounds.css, fluency.css, check.css, talk.css, history.css, bench.css,
                          #   auth.css, admin.css
 docs/                    # tài liệu theo tính năng (bảng bên dưới)
 .github/workflows/ci.yml  # CI: pytest (MySQL 8.0), ruff, frontend, npm audit (docs/dev-environment.md)
@@ -96,7 +97,7 @@ npm run format     # Prettier; npm run format:check chỉ kiểm tra
 | Giọng đọc, cache, phát âm thanh | [docs/features/tts-audio.md](docs/features/tts-audio.md) | `services/tts.py`, `frontend/src/hooks/useAudioQueue.ts` |
 | Nói dài hơn: 2–3 ý cần thêm dưới NOTE, "Trả lời lại dài hơn" so với lần đầu, cắt lý do bịa trong NOTE | [docs/features/answer-steps.md](docs/features/answer-steps.md) | `data/units.json` (`steps`), `interview/steps.py`, `interview/retell.py`, `frontend/src/features/practice/CoachCard.tsx` |
 | Bài giảng trước khi đóng vai: giáo viên giảng từng câu, người học đọc theo, rồi mới sang phần đóng vai; bài chỉ xong khi đủ hai phần | [docs/features/lesson.md](docs/features/lesson.md) | `data/units.json` (`lesson`), `interview/lesson.py`, `api/routes/lessons.py`, `frontend/src/features/lesson/` |
-| Chỉ số nói, mẫu câu đã dùng | [docs/features/speech-metrics.md](docs/features/speech-metrics.md) | `utils/parsing.py`, `interview/session.py` (`summary`) |
+| Chỉ số nói, vạch nhịp nói, mẫu câu đã dùng | [docs/features/speech-metrics.md](docs/features/speech-metrics.md) | `utils/parsing.py`, `interview/session.py` (`summary`), `frontend/src/lib/rhythm.ts`, `frontend/src/components/Rhythm.tsx` |
 | Nói lại câu mẫu (shadowing): so từng từ, chuẩn hóa số và viết tắt | [docs/features/shadowing.md](docs/features/shadowing.md) | `interview/shadow.py`, `utils/compare.py`, `frontend/src/features/practice/CoachCard.tsx` |
 | Lộ trình: 5 giai đoạn mở khóa theo số đo, 6 chủ đề, 24 bài, bài tiếp theo | [docs/features/roadmap.md](docs/features/roadmap.md) | `data/stages.json`, `assessment/stages.py`, `data/units.json`, `api/routes/units.py`, `frontend/src/features/roadmap/` |
 | Ôn tập: NOTE và mẫu câu bỏ sót thành thẻ, ôn cuối buổi và ôn ngắt quãng (1, 3, 7, 14, 30, 60 ngày) | [docs/features/review.md](docs/features/review.md) | `interview/review.py`, `api/routes/review.py`, `frontend/src/features/review/` |

@@ -39,4 +39,4 @@ Server tự nạp `.env` bằng python-dotenv khi khởi động. Biến môi tr
 
 `MAX_RETRIES = 2` được viết cứng trong code, không đọc từ `.env`.
 
-Nhãn cấu hình STT đang chạy thật hiện ở cột trái giao diện, để kiểm tra `.env` đã có tác dụng chưa.
+Nhãn cấu hình STT đang chạy thật hiện ở cuối mục "Chỉ số kỹ thuật" của phòng tập, để kiểm tra `.env` đã có tác dụng chưa.

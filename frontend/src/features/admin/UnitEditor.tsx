@@ -256,7 +256,7 @@ export function UnitEditor() {
     return (
       <>
         <AppBar />
-        <main className="admin">
+        <main className="page admin">
           <FormError error={error} />
         </main>
       </>
@@ -302,7 +302,7 @@ export function UnitEditor() {
   return (
     <>
       <AppBar />
-      <main className="admin unit-editor">
+      <main className="page admin unit-editor">
         <h1>{isNew ? 'Thêm bài' : `Sửa bài: ${unit.title}`}</h1>
         <AdminNav />
         <Link to="/admin/content">← Danh sách bài</Link>

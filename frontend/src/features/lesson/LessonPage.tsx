@@ -2,7 +2,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { api, ApiError, postAudio } from '../../api/http';
 import type { LessonData, LessonLine, LessonReading, TalkData } from '../../api/types';
-import { BackIcon, BookIcon, ChatIcon, CheckIcon, MicIcon, SpeakerIcon, TranslateIcon } from '../../components/Icons';
+import { AppBar } from '../../components/AppBar';
+import { BackIcon, BookIcon, CheckIcon, LockIcon, MicIcon, SpeakerIcon, TranslateIcon } from '../../components/Icons';
+import { MicButton, MicMeter } from '../../components/MicButton';
 import { ReplayButton } from '../../components/ReplayButton';
 import { LoadState } from '../../components/LoadState';
 import { Chip, type Status, StatusLine } from '../../components/ui';
@@ -13,11 +15,13 @@ import { useRecordings } from '../../hooks/useRecordings';
 import { useTeacherVoice } from '../../hooks/useTeacherVoice';
 import { afterReading, sentenceKeys } from '../../lib/lesson';
 import type { WithAudio } from '../../lib/replay';
+import '../../styles/practice.css';
 import '../../styles/lesson.css';
 
+/** What stays readable above the two fields: the teacher's comments and your readings. The sentence being
+ * taught is not in here but in the teacher's field. */
 type Item =
-  | { id: number; kind: 'teacher'; key: string; line: LessonLine; sentence?: number; vocab?: boolean }
-  | { id: number; kind: 'me'; text: string }
+  | { id: number; kind: 'teacher'; key: string; line: LessonLine; sentence?: number }
   | { id: number; kind: 'reading'; reading: WithAudio<LessonReading> };
 
 /** ready: waiting for "Sẵn sàng"; read: waiting for a reading; busy: checking one; finished: lesson done. */
@@ -60,6 +64,7 @@ export function LessonPage() {
   const [missing, setMissing] = useState(false);
   const [lecture, setLecture] = useState(false);
   const [items, setItems] = useState<Item[]>([]);
+  const [current, setCurrent] = useState('intro'); // key of the line in the teacher's field
   const [wait, setWait] = useState<Wait>('ready');
   const [status, setStatus] = useState<Status>({ text: '', state: '' });
   const sentence = useRef(0); // sentence being taught
@@ -101,16 +106,16 @@ export function LessonPage() {
     sentence.current = i;
     attempts.current = 0;
     if (i < d.sentences.length) {
-      setItems((xs) => [...xs, teacher(`s${i}`, { sentence: i }), teacher('read')]);
+      setCurrent(`s${i}`);
       voice.enqueue(sentenceKeys(i));
       setWait('read');
-      setStatus({ text: 'Bấm micro rồi đọc câu in đậm', state: 'ready' });
+      setStatus({ text: 'Đến lượt bạn, đọc câu in đậm', state: 'ready' });
       return;
     }
-    setItems((xs) => [...xs, teacher('outro')]);
+    setCurrent('outro');
     voice.enqueue(['outro']);
     setWait('finished');
-    setStatus({ text: '', state: '' });
+    setStatus({ text: `Bạn đã học xong ${d.sentences.length} câu`, state: '' });
     void api<{ finished: number }>(`${mode.base}/finish`, { method: 'POST' })
       .then((r) => setData((x) => (x ? { ...x, finished: r.finished } : x)))
       .catch(() => {});
@@ -118,14 +123,14 @@ export function LessonPage() {
 
   const start = () => {
     setLecture(true);
-    setItems([teacher('intro')]);
+    setItems([]);
+    setCurrent('intro');
     setWait('ready');
-    setStatus({ text: '', state: '' });
+    setStatus({ text: 'Sẵn sàng thì bắt đầu', state: '' });
     voice.playNow('intro'); // inside the tap: unlocks audio on mobile browsers
   };
 
   const ready = () => {
-    setItems((xs) => [...xs, { id: nextId++, kind: 'me', text: "Yes, I'm ready!" }, teacher('vocab', { vocab: true })]);
     voice.stop();
     voice.enqueue(['vocab']);
     teach(0);
@@ -152,7 +157,14 @@ export function LessonPage() {
     }
     attempts.current += 1;
     const outcome = afterReading(reading.compare.accuracy, attempts.current);
-    setItems((xs) => [...xs, { id: nextId++, kind: 'reading', reading: { ...reading, audio } }, teacher(outcome)]);
+    // The first reading of a sentence is headed by how to use it.
+    const taught = attempts.current === 1 ? [teacher(`s${i}`, { sentence: i })] : [];
+    setItems((xs) => [
+      ...xs,
+      ...taught,
+      { id: nextId++, kind: 'reading', reading: { ...reading, audio } },
+      teacher(outcome),
+    ]);
     if (outcome === 'retry') {
       voice.enqueue(['retry', `say${i}`]);
       setWait('read');
@@ -166,220 +178,270 @@ export function LessonPage() {
   const mic = useMic({
     onStart: voice.stop,
     onRecorded: (blob) => void onRecorded(blob),
-    onTooShort: () => setStatus({ text: 'Ghi âm quá ngắn. Bấm micro, đọc hết câu rồi bấm lần nữa.', state: 'warn' }),
+    onTooShort: () => setStatus({ text: 'Ghi âm quá ngắn. Đọc hết câu rồi mới bấm dừng.', state: 'warn' }),
     onError: (msg) => setStatus({ text: `Không mở được micro: ${msg}`, state: 'error' }),
     spaceKey: lecture && wait === 'read',
     disabled: wait !== 'read',
   });
 
   useEffect(() => {
-    if (mic.phase === 'recording') setStatus({ text: 'Đang ghi âm… bấm lần nữa để gửi', state: 'recording' });
+    if (mic.phase === 'recording') setStatus({ text: 'Đang ghi âm', state: 'recording' });
   }, [mic.phase]);
 
   if (missing) {
     return (
-      <div className="lesson-app">
-        <div className="lesson-empty">
-          <p>{talkId ? 'Không tìm thấy bài giảng này.' : 'Bài này chưa có bài giảng.'}</p>
-          {!talkId && (
-            <Link className="btn btn-primary" to={mode.practice}>
-              Vào phần luyện tập
+      <>
+        <AppBar />
+        <main className="page narrow">
+          <h1>{talkId ? 'Không tìm thấy bài giảng này' : 'Bài này chưa có bài giảng'}</h1>
+          <div className="chips">
+            {!talkId && (
+              <Link className="btn btn-primary" to={mode.practice}>
+                Vào phần luyện tập
+              </Link>
+            )}
+            <Link className="btn" to={mode.back}>
+              {mode.backLabel}
             </Link>
-          )}
-          <Link className="btn btn-ghost" to={mode.back}>
-            {mode.backLabel}
-          </Link>
-        </div>
-      </div>
+          </div>
+        </main>
+      </>
     );
   }
   if (!data)
     return (
-      <div className="lesson-app">
-        <main className="lesson-overview">
+      <>
+        <AppBar />
+        <main className="page narrow">
           <LoadState error={error} onRetry={retry} />
         </main>
-      </div>
+      </>
+    );
+  if (!lecture)
+    return (
+      <>
+        <AppBar />
+        <Overview data={data} mode={mode} onStart={start} onPlay={voice.playNow} speaking={voice.speaking} />
+      </>
     );
 
-  const practice = mode.practice;
-  const step = Math.min(sentence.current + 1, data.sentences.length);
-
+  const total = data.sentences.length;
+  const step = Math.min(sentence.current, total); // sentences done
+  const taught = current.startsWith('s') ? data.sentences[sentence.current] : null;
+  const line = data.lines[current];
+  const speaking = voice.speaking !== null && mic.phase === 'idle';
+  const yourTurn = wait !== 'busy' && !speaking;
   return (
-    <div className="lesson-app">
-      <header className="lesson-top">
-        {lecture ? (
+    <>
+      <AppBar tabs={false} />
+      <div className="room lecture">
+        <header className="room-head">
           <button
             className="icon-btn"
             aria-label="Về trang tổng quan bài"
             onClick={() => {
+              mic.cancel();
               voice.stop();
               setLecture(false);
             }}
           >
             <BackIcon />
           </button>
-        ) : (
-          <Link className="icon-btn" to={mode.back} aria-label={mode.backLabel}>
-            <BackIcon />
-          </Link>
-        )}
-        <div className="lesson-top-text">
-          <p className="lesson-top-title">{data.title}</p>
-          <ol className="lesson-steps" aria-label="Các phần của bài">
-            <li className={lecture || !data.finished ? 'on' : 'passed'}>Bài học</li>
-            <li className={data.finished && !lecture ? 'on' : undefined}>{mode.part}</li>
-          </ol>
-        </div>
-        {lecture && wait !== 'finished' && wait !== 'ready' && (
-          <Chip>
-            Câu {step}/{data.sentences.length}
-          </Chip>
-        )}
-      </header>
-
-      {lecture ? (
-        <>
-          <div className="lesson-chat" ref={chat} aria-live="polite">
-            <p className="lesson-section">
-              <BookIcon size={16} /> Phần bài giảng
+          <div className="room-title">
+            <p className="lecture-title" lang="en">
+              {data.title}
             </p>
+            <p className="muted small">Bài học</p>
+          </div>
+          {wait !== 'ready' && (
+            <span className="muted small">
+              {wait === 'finished' ? `Xong ${total} câu` : `Câu ${step + 1}/${total}`}
+            </span>
+          )}
+          <div className="steps-bar" aria-hidden>
+            {data.sentences.map((x, i) => (
+              <i key={x.say} className={i < step ? 'on' : i === step && wait !== 'ready' ? 'now' : undefined} />
+            ))}
+          </div>
+        </header>
+
+        <div className="chat" ref={chat}>
+          <div className="chat-log" aria-live="polite">
+            <section className="lecture-vocab">
+              <h2>Từ vựng của bài</h2>
+              <ul>
+                {data.vocab.map((w, i) => (
+                  <li key={w.word}>
+                    <button className="btn btn-ghost" onClick={() => voice.playNow(`w${i}`)} disabled={mic.recording}>
+                      <SpeakerIcon size={18} />
+                      <span lang="en">{w.word}</span>
+                    </button>
+                    <span className="muted small">{w.vi}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
             {items.map((it) =>
-              it.kind === 'teacher' ? (
-                <TeacherBubble
-                  key={it.id}
-                  item={it}
-                  data={data}
-                  speaking={voice.speaking === it.key}
-                  onPlay={voice.playNow}
-                />
-              ) : it.kind === 'me' ? (
-                <div key={it.id} className="lesson-msg me">
-                  <div className="lesson-bubble">{it.text}</div>
-                </div>
+              it.kind === 'reading' ? (
+                <Reading key={it.id} r={it.reading} />
               ) : (
-                <ReadingBubble key={it.id} r={it.reading} />
+                <TeacherLine key={it.id} item={it} data={data} onPlay={voice.playNow} off={mic.recording} />
               ),
             )}
           </div>
+        </div>
 
-          <div className="lesson-dock">
-            <StatusLine status={mic.phase === 'opening' ? { text: 'Đang mở micro…', state: 'busy' } : status} />
-            {wait === 'ready' && (
-              <button className="btn btn-primary btn-lg" onClick={ready}>
-                Sẵn sàng
-              </button>
-            )}
-            {(wait === 'read' || wait === 'busy') && (
-              <button
-                className={`lesson-mic${mic.recording ? ' rec' : ''}`}
-                aria-label={mic.recording ? 'Đang ghi âm, bấm để gửi' : 'Bấm để đọc câu'}
-                disabled={wait === 'busy'}
-                onClick={mic.toggle}
-              >
-                <MicIcon size={30} />
-              </button>
-            )}
-            {wait === 'finished' && (
-              <div className="lesson-finish">
-                <Link className="btn btn-primary btn-lg" to={practice}>
-                  <ChatIcon /> {talkId ? 'Luyện nói 2 phút' : 'Bắt đầu đóng vai'}
-                </Link>
-                <button className="btn btn-ghost" onClick={start}>
-                  Học lại bài giảng
+        <div className="duo">
+          <TeacherField
+            key={current}
+            line={line}
+            sentence={taught}
+            live={speaking}
+            onPlay={() => voice.playNow(current)}
+            off={mic.recording}
+          />
+          <section className={`you${yourTurn ? ' live' : ''}`}>
+            <StatusLine
+              status={
+                mic.phase === 'opening'
+                  ? { text: 'Đang mở micro…', state: 'busy' }
+                  : speaking && wait === 'read' && status.state === 'ready'
+                    ? { text: 'Nghe giáo viên trước nhé', state: '' }
+                    : status
+              }
+            />
+            <MicMeter mic={mic} />
+            <div className="mic-row">
+              {wait === 'ready' ? (
+                <button className="mic" onClick={ready}>
+                  Sẵn sàng
                 </button>
-              </div>
+              ) : wait === 'finished' ? (
+                <Link className="mic" to={mode.practice}>
+                  <MicIcon size={24} />
+                  {talkId ? 'Luyện nói 2 phút' : 'Bắt đầu đóng vai'}
+                </Link>
+              ) : (
+                <MicButton mic={mic} label={wait === 'busy' ? 'Đang nghe câu của bạn' : 'Bấm để đọc'} />
+              )}
+            </div>
+            {wait === 'finished' && (
+              <button className="btn btn-ghost" onClick={start}>
+                Học lại bài giảng
+              </button>
             )}
-          </div>
-        </>
-      ) : (
-        <Overview
-          data={data}
-          mode={mode}
-          onStart={start}
-          practice={practice}
-          onPlay={voice.playNow}
-          speaking={voice.speaking}
-        />
-      )}
-    </div>
+          </section>
+        </div>
+      </div>
+    </>
   );
 }
 
-function TeacherBubble({
+function TranslateButton({ on, onToggle }: { on: boolean; onToggle: () => void }) {
+  return (
+    <button
+      className="icon-btn"
+      aria-label={on ? 'Ẩn bản dịch' : 'Dịch sang tiếng Việt'}
+      title={on ? 'Ẩn bản dịch' : 'Dịch sang tiếng Việt'}
+      aria-pressed={on}
+      onClick={onToggle}
+    >
+      <TranslateIcon size={20} />
+    </button>
+  );
+}
+
+/** The teacher's side: how a sentence is used, then the sentence to read. */
+function TeacherField({
+  line,
+  sentence,
+  live,
+  onPlay,
+  off,
+}: {
+  line: LessonLine;
+  sentence: LessonData['sentences'][number] | null;
+  live: boolean;
+  onPlay: () => void;
+  off: boolean;
+}) {
+  const [vi, setVi] = useState(false);
+  return (
+    <section className={`them${live ? ' live' : ''}`} aria-live="polite">
+      <div className="them-who">
+        <span>Giáo viên</span>
+        <span className="lecture-tools">
+          {line.vi && <TranslateButton on={vi} onToggle={() => setVi(!vi)} />}
+          <button className="icon-btn" aria-label="Nghe lại câu của giáo viên" onClick={onPlay} disabled={off}>
+            <SpeakerIcon size={22} />
+          </button>
+        </span>
+      </div>
+      {sentence ? (
+        <>
+          <p className="lecture-use" lang="en">
+            {sentence.use}
+          </p>
+          <p className="them-line" lang="en">
+            <strong>{sentence.say}</strong>
+          </p>
+        </>
+      ) : (
+        <p className="them-line" lang="en">
+          {line.en}
+        </p>
+      )}
+      {vi && line.vi && <p>{line.vi}</p>}
+    </section>
+  );
+}
+
+/** A teacher line that is over: the sentence that was taught, or the comment on a reading. */
+function TeacherLine({
   item,
   data,
-  speaking,
   onPlay,
+  off,
 }: {
   item: Extract<Item, { kind: 'teacher' }>;
   data: LessonData;
-  speaking: boolean;
   onPlay: (key: string) => void;
+  off: boolean;
 }) {
   const [vi, setVi] = useState(false);
   const s = item.sentence != null ? data.sentences[item.sentence] : null;
   return (
-    <div className={`lesson-msg teacher${speaking ? ' speaking' : ''}`}>
-      <div className="lesson-bubble" lang="en">
-        {s ? (
-          <>
-            {s.use} <strong className="lesson-say">{s.say}</strong>
-          </>
-        ) : (
-          item.line.en
-        )}
-        {item.vocab && (
-          <ul className="lesson-vocab compact">
-            {data.vocab.map((w, i) => (
-              <li key={w.word}>
-                <button className="vocab-btn" onClick={() => onPlay(`w${i}`)} aria-label={`Nghe từ ${w.word}`}>
-                  <SpeakerIcon size={14} />
-                  <span lang="en">{w.word}</span>
-                </button>
-                <span className="vocab-vi">{w.vi}</span>
-              </li>
-            ))}
-          </ul>
-        )}
-        {vi && item.line.vi && (
-          <p className="lesson-vi" lang="vi">
-            {item.line.vi}
-          </p>
-        )}
+    <div className={`lecture-past${s ? ' taught' : ''}`}>
+      <div>
+        {s && <p className="who-them">Câu {item.sentence! + 1}</p>}
+        <p lang="en">{s ? s.use : item.line.en}</p>
+        {vi && item.line.vi && <p className="small">{item.line.vi}</p>}
       </div>
-      <div className="lesson-tools">
-        {item.line.vi && (
-          <button
-            className={`icon-btn sm${vi ? ' on' : ''}`}
-            aria-label={vi ? 'Ẩn bản dịch' : 'Dịch sang tiếng Việt'}
-            aria-pressed={vi}
-            onClick={() => setVi(!vi)}
-          >
-            <TranslateIcon />
-          </button>
-        )}
-        <button className="icon-btn sm" aria-label="Nghe lại câu của giáo viên" onClick={() => onPlay(item.key)}>
-          <SpeakerIcon />
-        </button>
-      </div>
+      {item.line.vi && <TranslateButton on={vi} onToggle={() => setVi(!vi)} />}
+      <button
+        className="icon-btn"
+        aria-label="Nghe lại câu của giáo viên"
+        onClick={() => onPlay(item.key)}
+        disabled={off}
+      >
+        <SpeakerIcon size={18} />
+      </button>
     </div>
   );
 }
 
-function ReadingBubble({ r }: { r: WithAudio<LessonReading> }) {
+function Reading({ r }: { r: WithAudio<LessonReading> }) {
   const { correct, total, accuracy } = r.compare;
   const pct = Math.round(accuracy * 100);
   return (
-    <div className="lesson-msg me">
-      <div className="lesson-bubble reading">
-        <WordDiff items={r.compare.items} />
-        <div className="meta">
-          <Chip tone={pct >= 80 ? 'success' : 'warning'}>
-            {correct === total ? `Đúng hết ${total}/${total} từ` : `Đúng ${correct}/${total} từ`}
-          </Chip>
-          <ReplayButton src={r.audio} />
-        </div>
+    <div className="lecture-reading">
+      <p className="who-you">Bạn đọc</p>
+      <WordDiff items={r.compare.items} />
+      <div className="chips">
+        <Chip tone={pct >= 80 ? 'success' : 'warning'}>
+          {correct === total ? `Đúng hết ${total}/${total} từ` : `Đúng ${correct}/${total} từ`}
+        </Chip>
+        <ReplayButton src={r.audio} />
       </div>
     </div>
   );
@@ -389,116 +451,118 @@ function Overview({
   data,
   mode,
   onStart,
-  practice,
   onPlay,
   speaking,
 }: {
   data: LessonData | TalkData;
   mode: Mode;
   onStart: () => void;
-  practice: string;
   onPlay: (key: string) => void;
   speaking: string | null;
 }) {
   const learned = data.finished > 0;
+  const speaker = (key: string, label: string) => (
+    <button className={`icon-btn${speaking === key ? ' on' : ''}`} onClick={() => onPlay(key)} aria-label={label}>
+      <SpeakerIcon size={20} />
+    </button>
+  );
   return (
-    <main className="lesson-overview">
-      <section className="lesson-hero">
+    <main className="page narrow lesson">
+      <div>
+        <Link className="btn btn-ghost lesson-back" to={mode.back}>
+          <BackIcon />
+          {mode.backLabel}
+        </Link>
         <h1 lang="en">{data.title}</h1>
-        <p className="lesson-goal">{data.goal}</p>
-        <div className="chips">
-          <Chip>{data.vocab.length} từ vựng</Chip>
-          <Chip>{data.sentences.length} câu</Chip>
-          {learned && (
-            <Chip tone="success">
-              <CheckIcon size={10} /> Đã học bài giảng
-            </Chip>
-          )}
-        </div>
-      </section>
+        <p className="lead">{data.goal}</p>
+        {learned && (
+          <Chip tone="success">
+            <CheckIcon size={10} /> Đã học bài giảng
+          </Chip>
+        )}
+      </div>
 
-      <section>
-        <h2 className="lesson-h2">Bài tập</h2>
-        <div className="lesson-parts">
-          <button className={`lesson-part${learned ? '' : ' primary'}`} onClick={onStart}>
-            <BookIcon />
-            <span className="lesson-part-name">Bài học</span>
-            <span className="lesson-part-sub">{learned ? 'Học lại' : 'Bước 1: học từng câu'}</span>
-          </button>
-          {learned ? (
-            <Link className="lesson-part primary" to={practice}>
-              <ChatIcon size={22} />
-              <span className="lesson-part-name">{mode.part}</span>
-              <span className="lesson-part-sub">{mode.partSub}</span>
-            </Link>
-          ) : (
-            <div className="lesson-part locked" aria-disabled>
-              <ChatIcon size={22} />
-              <span className="lesson-part-name">{mode.part}</span>
-              <span className="lesson-part-sub">Học xong bài giảng để mở</span>
-            </div>
-          )}
-        </div>
-      </section>
+      <div className="lesson-parts">
+        <button className="lesson-part them live" onClick={onStart}>
+          <BookIcon size={26} />
+          <span>
+            <b>Bài học</b>
+            {learned ? 'Học lại từng câu' : `Bước 1: ${data.sentences.length} câu, ${data.vocab.length} từ vựng`}
+          </span>
+        </button>
+        {learned ? (
+          <Link className="lesson-part you live" to={mode.practice}>
+            <MicIcon size={26} />
+            <span>
+              <b>{mode.part}</b>
+              {mode.partSub}
+            </span>
+          </Link>
+        ) : (
+          <div className="lesson-part locked" aria-disabled>
+            <LockIcon size={24} />
+            <span>
+              <b>{mode.part}</b>
+              Học xong bài giảng để mở
+            </span>
+          </div>
+        )}
+      </div>
 
       {'frame' in data && (
         <section>
-          <h2 className="lesson-h2">Dàn ý 2 phút</h2>
-          <ol className="lesson-frame">
-            {data.frame.map((st) => (
+          <h2>Dàn ý 2 phút</h2>
+          <ol className="rows lesson-frame">
+            {data.frame.map((st, i) => (
               <li key={st.say}>
-                <span className="lesson-frame-hint">{st.hint}</span>
-                <span lang="en">{st.say}</span>
+                <span className="num-box">{i + 1}</span>
+                <span className="row-main">
+                  <span className="lesson-say" lang="en">
+                    {st.say}
+                  </span>
+                  <span className="muted small">{st.hint}</span>
+                </span>
               </li>
             ))}
           </ol>
         </section>
       )}
 
-      <section>
-        <h2 className="lesson-h2">Từ vựng</h2>
-        <ul className="lesson-vocab">
-          {data.vocab.map((w, i) => (
-            <li key={w.word}>
-              <button
-                className={`icon-btn${speaking === `w${i}` ? ' on' : ''}`}
-                onClick={() => onPlay(`w${i}`)}
-                aria-label={`Nghe từ ${w.word}`}
-              >
-                <SpeakerIcon />
-              </button>
-              <span className="vocab-word" lang="en">
-                {w.word}
-              </span>
-              <span className="vocab-vi">{w.vi}</span>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <section>
-        <h2 className="lesson-h2">Câu cần học</h2>
-        <ol className="lesson-sentences">
-          {data.sentences.map((s, i) => (
-            <li key={s.say}>
-              <button
-                className={`icon-btn${speaking === `say${i}` ? ' on' : ''}`}
-                onClick={() => onPlay(`say${i}`)}
-                aria-label="Nghe câu này"
-              >
-                <SpeakerIcon />
-              </button>
-              <div>
-                <p className="lesson-sentence" lang="en">
-                  {s.say}
-                </p>
-                <p className="lesson-sentence-use">{s.use_vi}</p>
-              </div>
-            </li>
-          ))}
-        </ol>
-      </section>
-      <p className="lesson-foot">
+      <div className="lesson-lists">
+        <section>
+          <h2>Câu cần học</h2>
+          <ol className="rows">
+            {data.sentences.map((s, i) => (
+              <li key={s.say}>
+                {speaker(`say${i}`, 'Nghe câu này')}
+                <span className="row-main">
+                  <span className="lesson-say" lang="en">
+                    {s.say}
+                  </span>
+                  <span className="muted small">{s.use_vi}</span>
+                </span>
+              </li>
+            ))}
+          </ol>
+        </section>
+        <section>
+          <h2>Từ vựng</h2>
+          <ul className="rows">
+            {data.vocab.map((w, i) => (
+              <li key={w.word}>
+                {speaker(`w${i}`, `Nghe từ ${w.word}`)}
+                <span className="row-main">
+                  <span className="lesson-say" lang="en">
+                    {w.word}
+                  </span>
+                  <span className="muted small">{w.vi}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      </div>
+      <p className="muted">
         {'frame' in data
           ? 'Sau phần bài học, bạn nói 2 phút về một đề luyện theo dàn ý trên. Đề luyện không bao giờ là đề kiểm tra.'
           : `Sau phần bài học, ${data.partner.toLowerCase()} sẽ hỏi bạn các câu liên quan. Hãy dùng lại những câu vừa học.`}

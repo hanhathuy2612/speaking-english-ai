@@ -61,7 +61,7 @@ export function LoginPage() {
             <Link to={`/verify?resend=${encodeURIComponent(email)}`}>gửi lại email xác nhận</Link>.
           </p>
         )}
-        <button className="btn btn-primary auth-submit" disabled={busy}>
+        <button className="mic auth-submit" disabled={busy}>
           {busy ? 'Đang đăng nhập…' : 'Đăng nhập'}
         </button>
       </form>

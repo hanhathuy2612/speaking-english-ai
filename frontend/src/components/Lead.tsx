@@ -5,7 +5,15 @@ import { ChevronIcon } from './Icons';
  * A page's introduction: one line always shown, the full explanation behind "Chi tiết",
  * so the content starts near the top on a phone.
  */
-export function Lead({ summary, children, className }: { summary: ReactNode; children: ReactNode; className: string }) {
+export function Lead({
+  summary,
+  children,
+  className = '',
+}: {
+  summary: ReactNode;
+  children: ReactNode;
+  className?: string;
+}) {
   return (
     <details className={`lead ${className}`}>
       <summary>

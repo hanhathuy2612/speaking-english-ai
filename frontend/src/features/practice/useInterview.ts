@@ -31,6 +31,7 @@ export type ChatItem =
       speech: Speech;
       unclear: UnclearReason | null;
       audio?: string; // object URL of the recording, for "Nghe lại" (spoken answers only)
+      note?: string; // the NOTE on this answer, kept next to it when the session moves on
     }
   | { id: number; kind: 'summary'; summary: SessionSummary };
 
@@ -50,6 +51,7 @@ export type InterviewState = {
   status: Status;
   busy: boolean; // the server is working on what we sent last: no new recording until its turn_done
   waiting: 'me' | 'ai' | null; // whose bubble is on its way: the transcript, or the reply
+  speaking: boolean; // the partner's voice is playing
   noteLoading: boolean; // "Nghe câu này" was tapped, its audio has not arrived
   offline: boolean; // connection dropped, reconnecting
   lost: boolean; // reconnected, but the server no longer has this session
@@ -60,7 +62,7 @@ export type InterviewState = {
 
 const PREPARING: Status = { text: 'Đang chuẩn bị bài…', state: 'busy' };
 const READY: Status = { text: 'Sẵn sàng, mời bạn trả lời', state: 'ready' };
-const FINISHED: Status = { text: 'Xong buổi này. Xem tổng kết ở trên rồi chọn bài tiếp theo.', state: 'ready' };
+const FINISHED: Status = { text: 'Xong buổi này. Xem tổng kết rồi chọn bài tiếp theo.', state: 'ready' };
 
 const initial: InterviewState = {
   topics: [],
@@ -78,6 +80,7 @@ const initial: InterviewState = {
   status: PREPARING,
   busy: true,
   waiting: 'ai',
+  speaking: false,
   noteLoading: false,
   offline: false,
   lost: false,
@@ -93,6 +96,7 @@ type Action =
   | { type: 'aiSentence'; turn: number; text: string; audio: string | null }
   | { type: 'sent' } // an answer is on its way to the server
   | { type: 'noteLoading'; on: boolean }
+  | { type: 'speaking'; on: boolean }
   | { type: 'offline'; offline: boolean }
   | { type: 'lost' }
   | { type: 'status'; status: Status }
@@ -113,6 +117,8 @@ function reducer(s: InterviewState, a: Action): InterviewState {
       return { ...s, busy: true, status: { text: 'Đang gửi…', state: 'busy' } };
     case 'noteLoading':
       return { ...s, noteLoading: a.on };
+    case 'speaking':
+      return s.speaking === a.on ? s : { ...s, speaking: a.on };
     case 'offline':
       return { ...s, offline: a.offline };
     case 'lost':
@@ -221,7 +227,13 @@ function onServer(s: InterviewState, m: ServerMessage, audio?: string): Intervie
     }
     case 'note':
       return m.text
-        ? { ...s, coach: { text: m.text, retry: m.retry, steps: m.steps ?? [] }, shadow: noShadow, retell: noRetell }
+        ? {
+            ...s,
+            coach: { text: m.text, retry: m.retry, steps: m.steps ?? [] },
+            shadow: noShadow,
+            retell: noRetell,
+            items: s.items.map((it) => (it.kind === 'me' && it.turn === s.lastMeTurn ? { ...it, note: m.text } : it)),
+          }
         : s;
     case 'shadow_result': {
       const { type: _type, ...result } = m;
@@ -269,13 +281,15 @@ export function useInterview(requestedUnit: string | null) {
 
   const audio = useAudioQueue<AudioMeta>(
     (meta) => {
+      dispatch({ type: 'speaking', on: meta.role !== 'model' }); // the NOTE is not the partner speaking
       if (meta.role === 'ai') dispatch({ type: 'aiSentence', turn: meta.turn, text: meta.text, audio: meta.audio });
     },
     () =>
       dispatch({
         type: 'status',
-        status: { text: 'Trình duyệt chưa cho tự phát tiếng. Bấm "Nghe lại" để nghe câu hỏi.', state: 'warn' },
+        status: { text: 'Trình duyệt chưa cho tự phát tiếng. Bấm nút loa để nghe câu hỏi.', state: 'warn' },
       }),
+    () => dispatch({ type: 'speaking', on: false }),
   );
 
   const speak = (meta: Omit<AudioMeta, 'audio'>, data: Blob | null) => {
@@ -400,7 +414,7 @@ export function useInterview(requestedUnit: string | null) {
     playNote: (text: string) => {
       audio.stop(true);
       const known = noteAudio.current.get(text);
-      if (known) return audio.enqueue({ text, role: 'replay', turn: 0, audio: known }, known);
+      if (known) return audio.enqueue({ text, role: 'model', turn: 0, audio: known }, known);
       dispatch({ type: 'noteLoading', on: true });
       send({ type: 'say_it', text });
     },

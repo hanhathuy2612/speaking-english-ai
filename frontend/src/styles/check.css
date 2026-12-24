@@ -1,223 +1,48 @@
-/* Speaking check page (/check). */
-.check {
-  max-width: 860px;
-  margin: 0 auto;
-  padding: 28px 20px 48px;
+/* Speaking check (/check), learning after it, and talk practice (/talk/:id/practice). */
+.check-part {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  align-items: stretch;
+  gap: 18px;
 }
-.check h1 {
-  font-size: 22px;
-  font-weight: 650;
+.check-part > .btn {
+  align-self: flex-start;
 }
-.check-lead {
-  margin-top: 6px;
-  max-width: 70ch;
-  color: var(--text-2);
-}
-.check-note {
-  padding: 12px 16px;
-  color: var(--warning);
-}
-
-/* ----- Task + recorder ----- */
-.check-task {
-  padding: 20px;
-}
-.check-task-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-.check-prompt {
-  margin-top: 8px;
-  font-size: 19px;
-  font-weight: 600;
-  line-height: 1.45;
-}
-.check-hint {
-  margin-top: 4px;
-  color: var(--text-2);
-}
-/* ----- Result ----- */
-.check-result {
-  padding: 20px;
-}
-.check-result-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-.check-result h2 {
-  font-size: 16px;
-  font-weight: 650;
+.check-title {
+  font-size: 26px;
 }
 .check-warn {
-  margin-top: 10px;
-  padding: 10px 12px;
+  padding: 12px 16px;
   border-radius: var(--radius);
   background: var(--warning-soft);
-  color: var(--warning);
-  font-size: 13.5px;
 }
-.check-text {
-  margin-top: 12px;
-  color: var(--text-2);
+.check-better {
+  font-size: 20px;
+  line-height: 1.5;
 }
-.check-text summary {
-  cursor: pointer;
-  font-size: 13.5px;
+.check-unsure {
+  text-decoration: underline dotted 2px;
+  text-underline-offset: 4px;
 }
-.check-text p {
-  margin-top: 8px;
-  color: var(--text);
+.check-phrases {
+  list-style: none;
+  margin: 0;
+  padding: 0;
 }
-.check-actions {
-  margin-top: 16px;
+.check-phrases .check-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 2px 12px;
+  min-height: 48px;
+  cursor: pointer;
 }
-
-/* ----- Past checks ----- */
-.check-trend {
-  margin-top: 6px;
-  color: var(--text-2);
-  font-size: 13.5px;
-}
-.check-prompt-cell {
-  max-width: 320px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-@media (max-width: 560px) {
-  .check {
-    padding: 20px 16px 40px;
-  }
-  .check-prompt {
-    font-size: 17px;
-  }
-  .criteria li {
-    flex-wrap: wrap;
-  }
-  .criterion-value {
-    flex-basis: 100%;
-    padding-left: 32px;
-    text-align: left;
-  }
-}
-
-/* ----- Learning after a check (docs/features/talk-lessons.md) ----- */
-.check-learn,
-.talk-lessons {
-  padding: 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.check-learn h2,
-.talk-lessons h2 {
-  font-size: 16px;
-  font-weight: 650;
-}
-.check-learn-hint {
-  color: var(--text-2);
-  font-size: 14px;
-}
-.check-talk-tip {
-  font-size: 14px;
-  color: var(--text-2);
-}
-.check-talk-tip a,
-.check-lead a {
-  color: var(--primary);
-}
-.check-better {
-  padding: 12px 14px;
-  border-radius: var(--radius);
-  background: var(--primary-soft);
-  line-height: 1.65;
-}
-.check-phrases {
+.check-phrases input {
+  width: 22px;
+  height: 22px;
   margin: 0;
-  padding: 0;
-  list-style: none;
-  display: grid;
-  gap: 6px;
+  accent-color: var(--success);
 }
-.check-phrases .check-row {
-  display: grid;
-  grid-template-columns: auto minmax(0, max-content) minmax(0, 1fr);
-  gap: 10px;
-  align-items: baseline;
-  font-size: 15px;
-}
-.check-phrase-say {
-  font-weight: 600;
-}
-.check-phrase-vi {
-  color: var(--text-2);
-  font-size: 14px;
-}
-.check-retry {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  align-items: flex-start;
-}
-.talk-cards {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 10px;
-}
-.talk-card {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 14px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface-2);
-}
-.talk-card-title {
-  font-weight: 650;
-}
-.talk-card-goal {
-  margin-top: 4px;
-  font-size: 13.5px;
-  color: var(--text-2);
-}
-.talk-card-meta {
-  margin-top: 6px;
-  font-size: 13px;
-  color: var(--text-3);
-}
-.talk-card-actions {
-  display: flex;
-  gap: 6px;
-}
-.talk-card-actions a.btn {
-  text-decoration: none;
-}
-@media (max-width: 560px) {
-  .check-phrases .check-row {
-    grid-template-columns: auto minmax(0, 1fr);
-  }
-  .check-phrase-vi {
-    grid-column: 2;
-  }
-}
-.check-unsure {
-  background: var(--warning-soft);
-  color: inherit;
-  border-radius: 3px;
-  padding: 0 2px;
+.check-phrases [lang='en'] {
+  font-size: 19px;
 }

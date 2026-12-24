@@ -24,6 +24,7 @@ def measure(words: list[dict], not_english: bool) -> dict:
         "wpm_speaking": speech["wpm_speaking"],
         "hesitations": hesitations,
         "hesitations_per_100": per_100,
+        "beats": speech["beats"],
         "not_english": not_english,
         "measurable": bool(not not_english and duration >= MIN_MEASURED_SECONDS),
     }

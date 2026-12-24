@@ -7,7 +7,7 @@ Mục đích: luyện nói ngoài phỏng vấn (nói chuyện phiếm, standup,
 | Phần | Vị trí |
 |---|---|
 | Vai AI trong prompt | `DEFAULT_ROLE`, `SYSTEM_TEMPLATE` (`You play {role}.`), `build_messages()` trong `backend/app/interview/prompts.py` |
-| Nhãn hiện trên tin nhắn AI | `partner` trong tin `started` (`start_session()`, `backend/app/interview/turn.py`), `Chat.tsx` |
+| Nhãn hiện ở mảng màu của người đối thoại | `partner` trong tin `started` (`start_session()`, `backend/app/interview/turn.py`), `PracticePage.tsx`, `Chat.tsx` |
 | Nội dung | `units.json`: chủ đề `daily` và `workplace` |
 | Test | `test_interview_prompt_is_unchanged_by_the_role_field`, `test_conversation_units_name_the_partner` trong `backend/tests/test_units.py` |
 

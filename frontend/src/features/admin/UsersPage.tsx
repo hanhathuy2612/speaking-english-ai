@@ -147,7 +147,7 @@ export function UsersPage() {
   return (
     <>
       <AppBar />
-      <main className="admin">
+      <main className="page admin">
         <h1>Quản trị</h1>
         <AdminNav />
         <NewUserForm
@@ -156,7 +156,7 @@ export function UsersPage() {
             load();
           }}
         />
-        <section className="card table-card">
+        <section>
           <h2>Người dùng {users && `(${users.length})`}</h2>
           {message && (
             <p className="admin-message" role="status">

@@ -13,7 +13,7 @@ Nói dài hơn: trả lời lại và thêm các ý này
                                      [Trả lời lại dài hơn]
 ```
 
-Ý nào câu trả lời (hoặc NOTE) đã có thì được đánh dấu ✓. Bấm **"Trả lời lại dài hơn"**: app ghi âm luôn và nút đổi thành **"Dừng và gửi"**, người học trả lời lại cả câu hỏi rồi bấm nút đó (giống "Nói lại câu này", xem [shadowing.md](shadowing.md)). Trong lúc đó thanh dưới hiện các ý cần thêm, vì thẻ NOTE có thể đã cuộn khuất. App so với lần đầu: số từ, số ý đã nói, tốc độ, số lần ngắt dài. Lượt này **không gọi LLM, không chuyển câu hỏi**, không tính vào số lượt phỏng vấn. Làm lại một nhiệm vụ nhiều lần là cách tăng độ trôi chảy (cùng ý tưởng với bài 4–3–2, [fluency-432.md](fluency-432.md)).
+Ý nào câu trả lời (hoặc NOTE) đã có thì được đánh dấu ✓. Bấm **"Trả lời lại dài hơn"**: app ghi âm luôn và nút đổi thành **"Dừng và gửi"**, người học trả lời lại cả câu hỏi rồi bấm nút đó (giống "Nói lại câu này", xem [shadowing.md](shadowing.md)). Trong lúc đó mảng màu của bạn hiện các ý cần thêm, vì thẻ NOTE có thể đã cuộn khuất. App so với lần đầu: số từ, số ý đã nói, tốc độ, số lần ngắt dài. Lượt này **không gọi LLM, không chuyển câu hỏi**, không tính vào số lượt phỏng vấn. Làm lại một nhiệm vụ nhiều lần là cách tăng độ trôi chảy (cùng ý tưởng với bài 4–3–2, [fluency-432.md](fluency-432.md)).
 
 ## Vì sao các ý được viết sẵn, không để LLM viết
 
@@ -30,7 +30,7 @@ Nói dài hơn: trả lời lại và thêm các ý này
 | Gửi các ý kèm NOTE, lưu câu trả lời đầu | cuối `run_turn()` trong `interview/turn.py` (`Session.retell_base`) |
 | Xử lý lượt trả lời lại | `handle_retell()` trong `interview/retell.py`; tin `retell` trong `_on_text()`, nhánh `session.retell` trong `_on_audio()` (`api/routes/ws.py`) |
 | Lưu | bảng `retells`, `add_retell()` trong `services/history.py` |
-| Giao diện | `Steps`, `RetellResult` trong `frontend/src/features/practice/CoachCard.tsx`; `beginRetell`/`cancelRetell` trong `useInterview.ts`; `.steps`, `.step-*`, `.retell-*` trong `styles/practice.css` |
+| Giao diện | `Steps`, `RetellResult` trong `frontend/src/features/practice/CoachCard.tsx`; `beginRetell`/`cancelRetell` trong `useInterview.ts`; `Compared` (hai vạch nhịp nói cùng tỉ lệ); `.step-list`, `.compared` trong `styles/practice.css` |
 | Test | `backend/tests/test_steps.py`, `test_retell_attempts_...` trong `test_history.py` |
 
 ## Đánh dấu ý đã nói (`mark_steps`)

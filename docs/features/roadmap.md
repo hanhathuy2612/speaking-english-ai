@@ -15,7 +15,7 @@ Mục đích: người dùng biết nên tập gì tiếp theo, và **biết b�
 | Chọn bài mở đầu | `pickUnit()`, `unitState()` trong `frontend/src/lib/roadmap.ts` (+ `roadmap.test.ts`) |
 | Chữ của tiêu chí | `requirementText()`, `checkLevelText()` trong `frontend/src/lib/stages.ts` (+ `stages.test.ts`) |
 | Trang | `frontend/src/features/roadmap/RoadmapPage.tsx`, `frontend/src/styles/roadmap.css` |
-| Ô bài kiểm tra nói | `CheckCard` trong `RoadmapPage.tsx`, dữ liệu từ `GET /api/check` (xem [speaking-check.md](speaking-check.md)) |
+| Việc nên làm ngay, thẻ đến hạn và bài kiểm tra nói | `Hero`, `Today` trong `RoadmapPage.tsx`, dữ liệu từ `GET /api/check` và `GET /api/review/count` (xem [speaking-check.md](speaking-check.md)) |
 | Test | `backend/tests/test_stages.py` |
 
 ## Năm giai đoạn
@@ -60,17 +60,16 @@ GET /api/stages
  "next_unit": null}
 ```
 
-- `sessions`: số buổi có ít nhất một câu trả lời. `completed`: số buổi hỏi hết câu chính. `lesson`: bài có bài giảng không; `lesson_done`: số lần học xong bài giảng. `done`: bài đã xong; với bài có bài giảng thì cần đủ cả hai phần (xem [lesson.md](lesson.md)). Mọi chỗ "hoàn thành bài" (tiêu chí giai đoạn, `next_unit`, chip trạng thái) đều dùng `done`. Lấy từ lịch sử, nên khi không có DB thì mọi bài đều "chưa tập" và chỉ giai đoạn 1 mở.
+- `sessions`: số buổi có ít nhất một câu trả lời. `completed`: số buổi hỏi hết câu chính. `lesson`: bài có bài giảng không; `lesson_done`: số lần học xong bài giảng. `done`: bài đã xong; với bài có bài giảng thì cần đủ cả hai phần (xem [lesson.md](lesson.md)). Mọi chỗ "hoàn thành bài" (tiêu chí giai đoạn, `next_unit`, nhãn trạng thái) đều dùng `done`. Lấy từ lịch sử, nên khi không có DB thì mọi bài đều "chưa tập" và chỉ giai đoạn 1 mở.
 - `next_unit`: bài đầu tiên chưa hoàn thành trong các chủ đề đã mở; `null` khi chưa mở chủ đề nào (đang ở giai đoạn 1) hoặc đã xong hết.
 - Loại tiêu chí (`kind`): `units`, `drill_sets`, `drill_accuracy`, `fluency_runs` (`done`/`total`), `check` (`target` là mức, `latest` là bài kiểm tra đạt mức đó, nếu chưa có thì bài gần nhất).
 
 ## Trang Lộ trình
 
-- Đầu trang: thanh "Đã qua X/5 giai đoạn" và ô bài kiểm tra nói (chưa làm thì mời làm bài đầu vào).
-- Mỗi giai đoạn: số thứ tự (dấu ✓ khi đã qua, ổ khóa khi chưa mở), mục tiêu, chip trạng thái, danh sách tiêu chí có dấu ✓/✗ kèm chữ và giá trị hiện tại. Giai đoạn đang học có nút "Làm bài kiểm tra nói" khi tiêu chí kiểm tra chưa đạt.
-- Nội dung (thẻ mở trang Phát âm / Nói dài, các chủ đề và thẻ bài) hiện sẵn ở giai đoạn đang học; giai đoạn khác thu gọn trong `<details>`.
-- Thẻ bài: **Hoàn thành** (`done`), **Đang tập dở** (đã tập hoặc đã học bài giảng), **Chưa tập**; bài tiếp theo có viền màu chính và nút nổi bật. Nút mở trang bài giảng `/lesson/<id>` nếu bài có bài giảng, không thì `/?unit=<id>` (`unitLink()`).
-- Class trạng thái có tiền tố (`stage-current`, `stage-step-passed`…): class `.current` đã có nghĩa khác ở trang đo nhận dạng, mà CSS là toàn cục.
+- **Việc nên làm ngay** (`Hero`): hai mảng màu ở đầu trang. Có bài tiếp theo thì bên xanh là tên bài và mục tiêu, bên cam là một nút: "Học bài giảng" nếu chưa học, không thì "Bắt đầu đóng vai". Không còn bài nào mở thì là bài tập của giai đoạn (Phát âm, Nói dài), rồi tới bài kiểm tra mở giai đoạn sau.
+- **Hôm nay** (`Today`): số thẻ ôn đến hạn và kết quả bài kiểm tra nói gần nhất (chưa làm thì mời làm bài đầu vào).
+- **Năm giai đoạn**, mỗi giai đoạn là một `<details>`; giai đoạn đang học mở sẵn. Đầu dòng: số thứ tự (dấu ✓ khi đã qua, ổ khóa khi chưa mở), số bài đã xong, nhãn trạng thái. Bên trong: mục tiêu, danh sách tiêu chí có dấu ✓/✗ kèm chữ và giá trị hiện tại, nút "Làm bài kiểm tra nói" khi tiêu chí kiểm tra chưa đạt, liên kết sang trang Phát âm / Nói dài, rồi các chủ đề và bài.
+- Mỗi bài là một dòng bấm được, nhãn **Hoàn thành** (`done`), **Đang tập dở** (đã tập hoặc đã học bài giảng), **Chưa tập**, hoặc **Bài tiếp theo** (nền cam nhạt). Bấm mở trang bài giảng `/lesson/<id>` nếu bài có bài giảng, không thì `/?unit=<id>` (`unitLink()`).
 
 ## Phòng tập
 

@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import type { AnswerStep, StuckPoint } from '../../api/types';
 import { CheckIcon } from '../../components/Icons';
-import type { Status } from '../../components/ui';
+import { Chip, type Status } from '../../components/ui';
 import { useMic } from '../../hooks/useMic';
+import { fmtClock } from '../../lib/check';
+import { fmtDate, fmtNum } from '../../lib/format';
 import { compareTalks } from '../../lib/talks';
 import '../../styles/talk.css';
 
@@ -19,7 +21,7 @@ export function useTalkRecorder(onRecorded: (blob: Blob) => void, setStatus: (s:
     onRecording: () => {
       startedAt.current = Date.now();
       setElapsed(0);
-      setStatus({ text: 'Đang ghi âm… bấm lần nữa khi nói xong', state: 'recording' });
+      setStatus({ text: 'Đang ghi âm', state: 'recording' });
     },
     onRecorded,
     onTooShort: () => setStatus({ text: 'Ghi âm quá ngắn, hãy thử lại.', state: 'warn' }),
@@ -68,20 +70,22 @@ export function CompareRows({
 
 /** Where you hesitated inside a sentence, with a way to go on when the review has one. */
 export function StuckList({ points }: { points: StuckPoint[] }) {
-  if (!points.length) return <p className="talk-empty">Không có chỗ nào ngập ngừng giữa câu. Tốt lắm!</p>;
+  if (!points.length) return <p className="muted">Không có chỗ nào ngập ngừng giữa câu. Tốt lắm!</p>;
   return (
-    <ol className="stuck-list">
+    <ol className="rows stuck-list">
       {points.map((p, i) => (
         <li key={i}>
-          <p className="stuck-said" lang="en">
-            …{p.before} <span className="stuck-pause">⏸ {p.pause_s.toString().replace('.', ',')} giây</span> {p.after}
-            {/[.?!]$/.test(p.after) ? '' : '…'}
-          </p>
-          {p.say && (
-            <p className="stuck-say" lang="en">
-              → {p.say}
-            </p>
-          )}
+          <Chip tone="warning">{p.pause_s.toString().replace('.', ',')} giây</Chip>
+          <span className="row-main">
+            <span lang="en">
+              {p.before} <b aria-label="(dừng)">…</b> {p.after}
+            </span>
+            {p.say && (
+              <span className="stuck-say">
+                Nói tiếp: <span lang="en">{p.say}</span>
+              </span>
+            )}
+          </span>
         </li>
       ))}
     </ol>
@@ -93,11 +97,11 @@ export function FrameList({ steps }: { steps: (Omit<AnswerStep, 'done'> & { done
   return (
     <ol className="talk-frame">
       {steps.map((st) => (
-        <li key={st.say} className={st.done ? 'done' : ''}>
-          <span className="talk-frame-mark" aria-hidden>
-            {st.done ? <CheckIcon size={10} /> : null}
+        <li key={st.say}>
+          <span className={`tick${st.done ? ' on' : ''}`} aria-hidden>
+            <CheckIcon />
           </span>
-          <span className="talk-frame-hint">
+          <span className="muted small">
             {st.hint}
             {st.done != null && <span className="sr-only">{st.done ? ': đã nói' : ': chưa nói'}</span>}
           </span>
@@ -107,5 +111,48 @@ export function FrameList({ steps }: { steps: (Omit<AnswerStep, 'done'> & { done
         </li>
       ))}
     </ol>
+  );
+}
+
+/** What the machine heard, folded: it is long. */
+export function Heard({ words, text }: { words: number; text: string }) {
+  return (
+    <details className="heard">
+      <summary>Máy nghe được ({words} từ)</summary>
+      {text ? <p lang="en">{text}</p> : <p>(không nghe được gì)</p>}
+    </details>
+  );
+}
+
+/** One earlier talk (a check, or a practice talk) in a list. */
+export function TalkRow({
+  t,
+  result,
+  all,
+}: {
+  t: {
+    created_at: string;
+    prompt: string;
+    duration_s: number;
+    wpm_speaking: number | null;
+    hesitations_per_100: number | null;
+  };
+  result: string;
+  all: boolean;
+}) {
+  return (
+    <li>
+      <span className="row-date">{fmtDate(t.created_at)}</span>
+      <span className="row-main">
+        <span className="row-title" lang="en">
+          {t.prompt}
+        </span>
+        <span className="muted small">
+          Nói {fmtClock(t.duration_s)}, {fmtNum(t.wpm_speaking)} từ/phút khi nói, {fmtNum(t.hesitations_per_100)} ngập
+          ngừng / 100 từ
+        </span>
+      </span>
+      <Chip tone={all ? 'success' : ''}>{result}</Chip>
+    </li>
   );
 }

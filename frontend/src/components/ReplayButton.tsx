@@ -33,12 +33,12 @@ export function ReplayButton({ src, label = 'Nghe lại' }: { src?: string; labe
   return (
     <button
       type="button"
-      className={`btn btn-ghost replay${playing ? ' playing' : ''}`}
+      className={`btn btn-ghost btn-sm replay${playing ? ' playing' : ''}`}
       onClick={toggle}
       aria-label={playing ? 'Dừng phát giọng bạn' : 'Nghe lại giọng bạn'}
       title="Nghe lại giọng bạn"
     >
-      {playing ? <StopIcon size={12} /> : <PlayIcon size={12} />}
+      {playing ? <StopIcon size={16} /> : <PlayIcon size={16} />}
       {label}
     </button>
   );
